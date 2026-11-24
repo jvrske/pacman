@@ -12,35 +12,60 @@ DIRECTIONS = {
 
 
 class Board:
-    """wraps a MazeGenerator instance and exposes wall/position queries"""
+    """wraps a MazeGenerator instance and exposes wall and position queries
+
+    Attributes:
+        maze_gen: The MazeGenerator instance used to generate the maze
+        pacgums: Set of coordinates containing regular pac-gums
+        superpacgum: Set of coordinates containing super pac-gums
+        width: Width of the maze in cells
+        height: Height of the maze in cells
+    """
 
     def __init__(self, width: int, height: int, seed: int,
                  perfect: bool = False) -> None:
+        """initialize the board and generate the maze
+
+        Args:
+            width: Number of columns in the maze
+            height: Number of rows in the maze
+            seed: Seed used for maze generation
+            perfect: Whether to generate a perfect maze
+        """
 
         self.maze_gen = MazeGenerator(size=(width, height), perfect=perfect,
                                       entry_cell=(width // 2 + 4, height // 2),
                                       seed=seed)
+        self.pacgums: set[tuple[int, int]] = set()
+        self.superpacgum: set[tuple[int, int]] = set()
+        self.width = width
+        self.height = height
+        self.place_pacgums()
 
     @property
     def entry(self) -> tuple[int, int]:
-        """return the (x, y) cell where the player starts"""
+        """return the (x, y) coordinates of the player's starting cell"""
         return cast(tuple, self.maze_gen.maze_entry)
 
     @property
     def exit(self) -> tuple[int, int]:
-        """return the (x, y) cell marking the level's exit"""
+        """return the (x, y) coordinates of the maze's exit cell"""
         return cast(tuple, self.maze_gen.maze_exit)
 
     def has_walls(self, x: int, y: int, direction: str) -> bool:
-        """check whether cell (x, y) has a wall in the given direction
+        """check whether a cell has a wall in the specified direction
 
         Args:
-            x: Column index.
-            y: Row index.
-            direction: One of "N", "E", "S", "W".
+            x: Column index of the cell
+            y: Row index of the cell
+            direction: Direction to check ("N", "E", "S", or "W")
 
         Returns:
-            True if movement in that direction is blocked.
+            true if movement in the specified direction is blocked,
+            False otherwise
+
+        Raises:
+            systemExit: If an invalid direction is provided
         """
 
         value = self.maze_gen.maze[y][x]
@@ -50,3 +75,41 @@ class Board:
             sys.exit(1)
 
         return cast(bool, value & d != 0)
+
+    def place_pacgums(self) -> None:
+        """place regular and super pac-gums throughout the maze
+
+        regular pac-gums are placed in accessible cells, excluding the
+        player's entry cell and cells without openings
+
+        super pac-gums are placed in the four corner cells of the maze
+        """
+        edges = [
+            (0, 0),
+            (self.width - 1, 0),
+            (0, self.height - 1),
+            (self.width - 1, self.height - 1)
+        ]
+
+        for y, row in enumerate(self.maze_gen.maze):
+            for x, _ in enumerate(row):
+                coord = (x, y)
+                if self.maze_gen.maze[y][x] == 15:
+                    continue
+                elif coord == self.entry:
+                    continue
+                elif coord in edges:
+                    s_coord = (x, y)
+                    self.superpacgum.add(s_coord)
+                    continue
+                self.pacgums.add(coord)
+
+    def eat(self, position: tuple[int, int]) -> int:
+        if position in self.pacgums:
+            self.pacgums.remove(position)
+            return 1
+        if position in self.superpacgum:
+            self.superpacgum.remove(position)
+            return 2
+        else:
+            return 0

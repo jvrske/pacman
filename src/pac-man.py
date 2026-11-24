@@ -1,5 +1,6 @@
 import sys
 from parser import parser
+from renderer import run_game
 
 
 if __name__ == "__main__":
@@ -14,3 +15,5 @@ if __name__ == "__main__":
     if cfg is None:
         print("couldnt find a config file")
         sys.exit(1)
+
+    run_game(cfg)

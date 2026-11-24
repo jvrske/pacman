@@ -1,4 +1,3 @@
-
 import json
 from json import JSONDecodeError
 from typing import cast
@@ -7,8 +6,8 @@ from typing import cast
 SCHEMA = {
     "highscore_filename": {"default": "highscores.json", "type": str},
     "level_array_of_multiple_levels": {"default": 1, "type": int, "min": 1},
-    "width": {"default": 10, "type": int, "min": 10},
-    "height": {"default": 10, "type": int, "min": 10},
+    "width": {"default": 40, "type": int, "min": 10},
+    "height": {"default": 38, "type": int, "min": 10},
     "lives": {"default": 3, "type": int, "min": 1},
     "pacgum": {"default": 42, "type": int, "min": 1},
     "points_per_pacgum": {"default": 10, "type": int, "min": 5},
@@ -21,16 +20,16 @@ SCHEMA = {
 
 def receive_json(path: str) -> dict | None:
     """
-    Read and parse a JSON configuration file.
+    read and parse a JSON configuration file
 
-    Lines starting with '#' are ignored.
+    lines starting with '#' are ignored
 
     Args:
-        path: Path to the JSON configuration file.
+        path: Path to the JSON configuration file
 
     Returns:
-        A dictionary containing the parsed JSON data,
-        or None if the file cannot be found or contains invalid JSON.
+        a dictionary containing the parsed JSON data,
+        or None if the file cannot be found or contains invalid JSON
     """
     try:
         with open(path, "r", encoding="utf-8") as f:
@@ -50,17 +49,17 @@ def receive_json(path: str) -> dict | None:
 
 def apply_defaults_and_clamp(raw_config: dict) -> dict:
     """
-    Validate configuration values and apply default values when necessary.
+    validate configuration values and apply default values when necessary
 
-    For each configuration key, checks whether its value has the
-    expected type and satisfies its minimum allowed value.
-    Invalid or missing values are replaced with their defaults.
+    for each configuration key, checks whether its value has the
+    expected type and satisfies its minimum allowed value
+    invalid or missing values are replaced with their defaults
 
     Args:
-        raw_config: Dictionary containing the raw configuration values.
+        raw_config: Dictionary containing the raw configuration values
 
     Returns:
-        A dictionary containing validated configuration values.
+        a dictionary containing validated configuration values
     """
     final_cfg = {}
 
@@ -83,17 +82,17 @@ def apply_defaults_and_clamp(raw_config: dict) -> dict:
 
 def parser(path: str) -> dict | None:
     """
-    Load, parse, and validate a configuration file.
+    load, parse, and validate a configuration file
 
-    Reads the JSON file and applies the schema defaults and
-    validation rules to its configuration values.
+    reads the JSON file and applies the schema defaults and
+    validation rules to its configuration values
 
     Args:
-        path: Path to the JSON configuration file.
+        path: Path to the JSON configuration file
 
     Returns:
-        A validated configuration dictionary,
-        or None if the file cannot be read or parsed.
+        a validated configuration dictionary,
+        or None if the file cannot be read or parsed
     """
     raw_data = receive_json(path)
 
