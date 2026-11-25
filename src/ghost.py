@@ -1,0 +1,48 @@
+from entity import Entity
+
+
+DELTAS = {
+    "N": (0, -1),
+    "E": (1, 0),
+    "S": (0, 1),
+    "W": (-1, 0)
+}
+
+
+class Ghost(Entity):
+    def __init__(self, location, board):
+        super().__init__(location, board)
+        self.edible = False
+
+    def decide_direction(self, player_loc: tuple[int, int]) -> str:
+        candidates = {}
+
+        if self.can_move("N"):
+            dx, dy = DELTAS["N"]
+            new_pos = (self.location[0] + dx, self.location[1] + dy)
+            dist = self.calc_dist(new_pos, player_loc)
+            candidates["N"] = dist
+        if self.can_move("E"):
+            dx, dy = DELTAS["E"]
+            new_pos = (self.location[0] + dx, self.location[1] + dy)
+            dist = self.calc_dist(new_pos, player_loc)
+            candidates["E"] = dist
+        if self.can_move("S"):
+            dx, dy = DELTAS["S"]
+            new_pos = (self.location[0] + dx, self.location[1] + dy)
+            dist = self.calc_dist(new_pos, player_loc)
+            candidates["S"] = dist
+        if self.can_move("W"):
+            dx, dy = DELTAS["W"]
+            new_pos = (self.location[0] + dx, self.location[1] + dy)
+            dist = self.calc_dist(new_pos, player_loc)
+            candidates["W"] = dist
+
+        if not self.edible:
+            return min(candidates, key=candidates.__getitem__)
+        else:
+            return max(candidates, key=candidates.__getitem__)
+
+    def calc_dist(self, ghost_loc: tuple[int, int],
+                  player_loc: tuple[int, int]) -> int:
+        return abs(ghost_loc[0] - player_loc[0]) + abs(ghost_loc[1] - player_loc[1])
