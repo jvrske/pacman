@@ -13,6 +13,7 @@ class Ghost(Entity):
     def __init__(self, location, board):
         super().__init__(location, board)
         self.edible = False
+        self.home = location
 
     def decide_direction(self, player_loc: tuple[int, int]) -> str:
         candidates = {}
@@ -46,3 +47,7 @@ class Ghost(Entity):
     def calc_dist(self, ghost_loc: tuple[int, int],
                   player_loc: tuple[int, int]) -> int:
         return abs(ghost_loc[0] - player_loc[0]) + abs(ghost_loc[1] - player_loc[1])
+
+    def respawn(self) -> None:
+        self.location = self.home
+        self.edible = False

@@ -14,7 +14,8 @@ SCHEMA = {
     "points_per_super_pacgum": {"default": 50, "type": int, "min": 25},
     "points_per_ghost": {"default": 200, "type": int, "min": 100},
     "seed": {"default": 42, "type": int, "min": 1},
-    "level_max_time": {"default": 90, "type": int, "min": 30}
+    "level_max_time": {"default": 90, "type": int, "min": 30},
+    "edible_duration": {"default": 8000, "type": int, "min": 5000}
 }
 
 

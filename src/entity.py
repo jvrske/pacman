@@ -13,6 +13,7 @@ class Entity:
     def __init__(self, location: tuple[int, int], board: Board):
         self.location = location
         self.board = board
+        self.home = location
 
     def can_move(self, direction: str) -> bool:
         return self.board.has_walls(self.location[0], self.location[1],
