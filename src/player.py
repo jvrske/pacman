@@ -1,11 +1,10 @@
 from entity import Entity
-from maze_loader import Board
 
 
 class Player(Entity):
-    def __init__(self, name: str, location: tuple[int, int], board: Board,
-                 lives: int):
-        super().__init__(location, board)
+    def __init__(self, name: str, location: tuple[int, int], lives: int):
+        super().__init__(location, type="pac")
+        self.type = "pac"
         self.name = name
         self.lives = lives
         self.home = location

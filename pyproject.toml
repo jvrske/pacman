@@ -1,0 +1,22 @@
+[project]
+name = "42-pacman"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+authors = [
+    {name = "msobral-"},
+    {name = "csilva"}
+]
+
+dependencies = [
+    "flake8>=7.5.0",
+    "mazegenerator",
+    "mlx",
+    "mypy>=2.5.0",
+    "pydantic>=2.14.4",
+]
+
+[tool.uv.sources]
+mazegenerator = { path = "mazegenerator-2.1.0-py3-none-any.whl" }
+mlx = { path = "mlx_CLXV/mlx-2.5-py3-none-any.whl" }

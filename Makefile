@@ -1,18 +1,44 @@
-.PHONY: install run debug clean lint
+PYTHON ?= python3
+VENV ?= .venv
+VENV_PY := $(VENV)/bin/python
+VENV_PIP := $(VENV)/bin/pip
+VENV_UV := $(VENV)/bin/uv
 
-install:
-	@pip install --break-system-packages -r requirements.txt
+.PHONY: install run debug clean vclean lint lint-strict ensure_uv ensure_venv
 
-run:
-	@python3 src/pac-man.py src/config.json
+install: ensure_uv
+	$(VENV_UV) sync
+
+ensure_uv: ensure_venv
+	@if [ ! -x "$(VENV_UV)" ]; then \
+		$(VENV_PIP) install uv; \
+	fi
+
+ensure_venv:
+	@if [ ! -d "$(VENV)" ]; then \
+		$(PYTHON) -m venv $(VENV); \
+	fi
+	@if [ ! -x "$(VENV_PIP)" ]; then \
+		$(VENV_PY) -m pip install --upgrade pip; \
+	fi
+
+run: #install
+	uv run python -m src
 
 debug:
-	@python3 -m pdb src/pac-man.py src/config.json
+	uv run python -m pdb -m src
 
 clean:
-	@rm -rf .mypy_cache
-	@find . -type d -name "__pycache__" -exec rm -rf {} +
+	find . -type d -name "__pycache__" -exec rm -rf {} +
+	rm -rf .mypy_cache .pytest_cache
+
+vclean:
+	rm -rf .venv
 
 lint:
-	@flake8 .
-	@mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+	uv run flake8 .
+	uv run mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+
+lint-strict:
+	uv run flake8 .
+	uv run mypy . --strict

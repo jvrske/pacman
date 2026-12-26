@@ -1,4 +1,5 @@
 from mazegenerator import MazeGenerator
+from constants import CELL_TILES
 from typing import cast
 import sys
 
@@ -92,17 +93,28 @@ class Board:
         ]
 
         for y, row in enumerate(self.maze_gen.maze):
-            for x, _ in enumerate(row):
-                coord = (x, y)
-                if self.maze_gen.maze[y][x] == 15:
+            for x, cell in enumerate(row):
+                if cell == 15:
                     continue
-                elif coord == self.entry:
+                elif (x, y) == self.entry:
                     continue
-                elif coord in edges:
-                    s_coord = (x, y)
-                    self.superpacgum.add(s_coord)
-                    continue
-                self.pacgums.add(coord)
+                cx, cy = x * CELL_TILES + 1, y * CELL_TILES + 1
+                coord = (cx, cy)
+                if coord in edges:
+                    self.superpacgum.add(coord)
+                else:
+                    self.pacgums.add(coord)
+                for wall, (dx, dy) in (
+                     (DIRECTIONS["N"], (0, -1)),
+                     (DIRECTIONS["E"], (1, 0)),
+                     (DIRECTIONS["S"], (0, 1)),
+                     (DIRECTIONS["W"], (-1, 0))):
+                    if not cell & wall:
+                        coord = (cx + dx, cy + dy)
+                        if coord in edges:
+                            self.superpacgum.add(coord)
+                        else:
+                            self.pacgums.add(coord)
 
     def eat(self, position: tuple[int, int]) -> int:
         if position in self.pacgums:

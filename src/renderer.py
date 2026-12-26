@@ -93,7 +93,7 @@ def run_game(cfg: dict) -> None:
             now = pygame.time.get_ticks()
             if now - last_ghost_move >= COOLDOWN_MS:
                 for ghost in ghosts:
-                    ghost.move(ghost.decide_direction(p.location))
+                    ghost.move(ghost.decide_direction(p.location, board), board)
                     last_ghost_move = now
         pygame.display.flip()
 
@@ -103,7 +103,7 @@ def run_game(cfg: dict) -> None:
                 running = False
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_w:
-                    p.move("N")
+                    p.move("N", board)
                     eat = board.eat(p.location)
                     if eat == 1:
                         score += cfg["points_per_pacgum"]
@@ -115,7 +115,7 @@ def run_game(cfg: dict) -> None:
                             ghost.edible = True
                         score += cfg["points_per_super_pacgum"]
                 if event.key == pygame.K_d:
-                    p.move("E")
+                    p.move("E", board)
                     eat = board.eat(p.location)
                     if eat == 1:
                         score += cfg["points_per_pacgum"]
@@ -127,7 +127,7 @@ def run_game(cfg: dict) -> None:
                             ghost.edible = True
                         score += cfg["points_per_super_pacgum"]
                 if event.key == pygame.K_s:
-                    p.move("S")
+                    p.move("S", board)
                     eat = board.eat(p.location)
                     if eat == 1:
                         score += cfg["points_per_pacgum"]
@@ -139,7 +139,7 @@ def run_game(cfg: dict) -> None:
                             ghost.edible = True
                         score += cfg["points_per_super_pacgum"]
                 if event.key == pygame.K_a:
-                    p.move("W")
+                    p.move("W", board)
                     eat = board.eat(p.location)
                     if eat == 1:
                         score += cfg["points_per_pacgum"]

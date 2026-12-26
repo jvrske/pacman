@@ -6,8 +6,8 @@ from typing import cast
 SCHEMA = {
     "highscore_filename": {"default": "highscores.json", "type": str},
     "level_array_of_multiple_levels": {"default": 1, "type": int, "min": 1},
-    "width": {"default": 40, "type": int, "min": 10},
-    "height": {"default": 38, "type": int, "min": 10},
+    "width": {"default": 14, "type": int, "min": 10},
+    "height": {"default": 15, "type": int, "min": 10},
     "lives": {"default": 3, "type": int, "min": 1},
     "pacgum": {"default": 42, "type": int, "min": 1},
     "points_per_pacgum": {"default": 10, "type": int, "min": 5},

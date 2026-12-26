@@ -1,5 +1,5 @@
 from entity import Entity
-
+from maze_loader import Board
 
 DELTAS = {
     "N": (0, -1),
@@ -10,30 +10,31 @@ DELTAS = {
 
 
 class Ghost(Entity):
-    def __init__(self, location, board):
-        super().__init__(location, board)
+    def __init__(self, name: str, location: tuple[int, int]):
+        super().__init__(location, type=name)
+        self.name = name
         self.edible = False
         self.home = location
 
-    def decide_direction(self, player_loc: tuple[int, int]) -> str:
+    def decide_direction(self, player_loc: tuple[int, int], board: Board) -> str:
         candidates = {}
 
-        if self.can_move("N"):
+        if self.can_move("N", board):
             dx, dy = DELTAS["N"]
             new_pos = (self.location[0] + dx, self.location[1] + dy)
             dist = self.calc_dist(new_pos, player_loc)
             candidates["N"] = dist
-        if self.can_move("E"):
+        if self.can_move("E", board):
             dx, dy = DELTAS["E"]
             new_pos = (self.location[0] + dx, self.location[1] + dy)
             dist = self.calc_dist(new_pos, player_loc)
             candidates["E"] = dist
-        if self.can_move("S"):
+        if self.can_move("S", board):
             dx, dy = DELTAS["S"]
             new_pos = (self.location[0] + dx, self.location[1] + dy)
             dist = self.calc_dist(new_pos, player_loc)
             candidates["S"] = dist
-        if self.can_move("W"):
+        if self.can_move("W", board):
             dx, dy = DELTAS["W"]
             new_pos = (self.location[0] + dx, self.location[1] + dy)
             dist = self.calc_dist(new_pos, player_loc)
