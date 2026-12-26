@@ -239,7 +239,7 @@ class Renderer:
 
     def draw_figures(self, entities: list[Entity]) -> None:
         # dying = board.phase is Phase.DYING
-        offset = (MAZE_CELL_PX - SPRITE_SIZE * SCALE) // 2
+        offset = (CELL_PX - SPRITE_SIZE * SCALE) // 2
         for e in entities:
             cx, cy = e.location
             sprite = 1
@@ -248,11 +248,11 @@ class Renderer:
             # else:
             r, c = FIGURES[e.type][e.sprite_dir][sprite]
             tile = self.tiles.get_tile(r, c, sheet=1)
-            paste_sprite(self.screen, tile, cx * MAZE_CELL_PX + offset,
-                         cy * MAZE_CELL_PX + offset)
+            paste_sprite(self.screen, tile, cx * CELL_PX + offset,
+                         cy * CELL_PX + offset)
 
 
-COOLDOWN_MS: int = 300
+COOLDOWN_MS: int = 200
 PAC_DEATH_TIME: float = 2
 FRAME_TIME = 1 / 60
 MAX_DT = 0.05
@@ -289,6 +289,7 @@ class App:
         self.entities.extend(self.ghosts)
         self.score = 0
         self.last_ghost_move = time.monotonic()
+        self.last_player_move = time.monotonic()
         self.edible_until = 0
         self.game_won = False
         self.invencible = False
@@ -311,14 +312,16 @@ class App:
         # ------- player movement -------
         dx = (KEY_RIGHT in self.pressed) - (KEY_LEFT in self.pressed)
         dy = (KEY_DOWN in self.pressed) - (KEY_UP in self.pressed)
-        if dy == -1:
-            self.p.move("N", self.board)
-        elif dx == 1:
-            self.p.move("E", self.board)
-        elif dy == 1:
-            self.p.move("S", self.board)
-        elif dx == -1:
-            self.p.move("W", self.board)
+        if now - self.last_player_move >= (COOLDOWN_MS / 1000):
+            if dy == -1:
+                self.p.move("N", self.board)
+            elif dx == 1:
+                self.p.move("E", self.board)
+            elif dy == 1:
+                self.p.move("S", self.board)
+            elif dx == -1:
+                self.p.move("W", self.board)
+            self.last_player_move = now
         eat = self.board.eat(self.p.location)
         if eat == 1:
             self.score += self.cfg["points_per_pacgum"]

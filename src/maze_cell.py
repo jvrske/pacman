@@ -1,5 +1,4 @@
-
-N, E, S, W = 1, 2, 4, 8              # the wall bits of MazeGenerator
+from constants import N, E, S, W, ALL_WALLS
 
 # One maze cell = a block of 3x3 tiles:
 #
@@ -45,7 +44,7 @@ def cell_pieces(cell: int, x: int, y: int) -> list[list[tuple[int, int]]]:
 
     """The 3x3 tiles of one maze cell, chosen from its own 4 wall bits."""
 
-    if cell == N | E | S | W:            # a cell of the '42': all black
+    if cell == ALL_WALLS:            # a cell of the '42': all black
         return [[BLANK, BLANK, BLANK]] * 3
 
     n, e, s, w = bool(cell & N), bool(cell & E), bool(cell & S), bool(cell & W)

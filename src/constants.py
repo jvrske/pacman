@@ -22,7 +22,7 @@ MAZE_CELL_PX: int = CELL_TILES * CELL_PX
 MAZE_SIZE: tuple[int, int] = (14, 15)
 
 N, E, S, W = 1, 2, 4, 8              # the wall bits of MazeGenerator
-
+ALL_WALLS = N | E | S | W
 
 WIDTH: int = MAZE_SIZE[0] * CELL_TILES * CELL_PX
 HEIGHT: int = MAZE_SIZE[1] * CELL_TILES * CELL_PX
@@ -37,10 +37,10 @@ POWER_TILES: set[tuple[int, int]] = {
 }
 DOT_TILES: dict[str, tuple[int, int]] = {"dot": DOT, "power": POWER}
 GHOST_TILES: list[tuple[int, int]] = [
-    (0, 0),
-    (0, MAZE_SIZE[1] - 1),
-    (MAZE_SIZE[0] - 1, 0),
-    (MAZE_SIZE[0] - 1, MAZE_SIZE[1] - 1)
+    (0 * CELL_TILES + 1, 0 * CELL_TILES + 1),
+    (0 * CELL_TILES + 1, (MAZE_SIZE[1] - 1) * CELL_TILES + 1),
+    ((MAZE_SIZE[0] - 1) * CELL_TILES + 1, 0 * CELL_TILES + 1),
+    ((MAZE_SIZE[0] - 1) * CELL_TILES + 1, (MAZE_SIZE[1] - 1) * CELL_TILES + 1)
 ]
 DEATH_FRAMES = len(FIGURES["pac"]["dead"])
 DEATH_DURATION = 1.4
