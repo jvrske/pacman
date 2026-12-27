@@ -47,7 +47,14 @@ DEATH_DURATION = 1.4
 
 
 KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN = 65361, 65362, 65363, 65364
-KEY_ESC: int = 65307
+KEY_ARROW: set[int] = {KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN}
+KEY_ARROW_DIR: dict[int, str] = {
+    KEY_LEFT: "W",
+    KEY_DOWN: "S",
+    KEY_RIGHT: "E",
+    KEY_UP: "N"
+}
+KEY_ESC, KEY_SPACE = 65307, 32
 KEY_PALETTE: dict[int, int] = {ord("1"): FILLED,
                                ord("2"): BLUE,
                                ord("3"): WHITE}

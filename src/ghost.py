@@ -1,5 +1,6 @@
 from entity import Entity
 from maze_loader import Board
+from figures import FIGURES
 
 DELTAS = {
     "N": (0, -1),
@@ -11,7 +12,7 @@ DELTAS = {
 
 class Ghost(Entity):
     def __init__(self, name: str, location: tuple[int, int]):
-        super().__init__(location, type=name)
+        super().__init__(location, type=name, speed=3.5)
         self.name = name
         self.edible = False
         self.home = location
@@ -49,6 +50,11 @@ class Ghost(Entity):
                   player_loc: tuple[int, int]) -> int:
         return abs(ghost_loc[0] - player_loc[0]) + abs(ghost_loc[1] - player_loc[1])
 
+    def _sprites(self) -> list[tuple[int, int]]:
+        if self.edible:
+            return FIGURES[self.type]["scared"][:2]
+        return super()._sprites()
+
     def respawn(self) -> None:
-        self.location = self.home
+        super().respawn()
         self.edible = False

@@ -14,9 +14,9 @@ from entity import Entity
 from constants import (
     BLUE, CELL_PX, CELL_TILES, DEATH_DURATION, DEATH_FRAMES, DOT, E, FILLED,
     GHOST_TILES, KEY_DOWN, KEY_ESC, KEY_LEFT, KEY_PALETTE, KEY_RIGHT, KEY_UP,
-    MAZE_CELL_PX, MAZE_SHEET_FILE, MAZE_SHEET_TILE_AND_GAP, MAZE_SHEET_X0,
-    MAZE_SIZE, MAZE_TILE_SIZE, N, POWER, POWER_TILES, S, SCALE,
-    SPRITE_SHEET_FILE, SPRITE_SHEET_X0, SPRITE_SIZE, W, WHITE,
+    KEY_SPACE, MAZE_CELL_PX, MAZE_SHEET_FILE, MAZE_SHEET_TILE_AND_GAP,
+    MAZE_SHEET_X0, MAZE_SIZE, MAZE_TILE_SIZE, N, POWER, POWER_TILES, S, SCALE,
+    SPRITE_SHEET_FILE, SPRITE_SHEET_X0, SPRITE_SIZE, W, WHITE, KEY_ARROW, KEY_ARROW_DIR
 )
 
 
@@ -241,18 +241,17 @@ class Renderer:
         # dying = board.phase is Phase.DYING
         offset = (CELL_PX - SPRITE_SIZE * SCALE) // 2
         for e in entities:
-            cx, cy = e.location
-            sprite = 1
+            cx, cy = e.position
             # if (dying and k == "pac"):
             #     r, c = FIGURES["pac"]["dead"][board.death.index]
             # else:
-            r, c = FIGURES[e.type][e.sprite_dir][sprite]
+            r, c = e.sprite()
             tile = self.tiles.get_tile(r, c, sheet=1)
-            paste_sprite(self.screen, tile, cx * CELL_PX + offset,
-                         cy * CELL_PX + offset)
+            paste_sprite(self.screen, tile,
+                         round(cx * CELL_PX) + offset,
+                         round(cy * CELL_PX) + offset)
 
 
-COOLDOWN_MS: int = 200
 PAC_DEATH_TIME: float = 2
 FRAME_TIME = 1 / 60
 MAX_DT = 0.05
@@ -288,89 +287,30 @@ class App:
         self.entities.append(self.p)
         self.entities.extend(self.ghosts)
         self.score = 0
-        self.last_ghost_move = time.monotonic()
-        self.last_player_move = time.monotonic()
-        self.edible_until = 0
+        self.edible_left: float = 0.0   # seconds ghosts stay edible
         self.game_won = False
         self.invencible = False
         self.freeze_ghosts = False
         self.pressed: set[int] = set()
+        self.last_arrow_pressed = KEY_LEFT
         self.last_time = time.monotonic()
-
         self.running = True   # ainda necessário?
+        self.paused = False
+        self.fps: float = 0.0
 
     def palette(self, palette: int) -> None:
         self.view.palette = palette
-
-    def update(self, now: float, dt: float) -> None:
-        b = self.board
-        if self.p.lives < 1:
-            self.running = False
-        if len(b.pacgums) == 0 and len(b.superpacgum) == 0:
-            self.game_won = True
-            self.running = False
-        # ------- player movement -------
-        dx = (KEY_RIGHT in self.pressed) - (KEY_LEFT in self.pressed)
-        dy = (KEY_DOWN in self.pressed) - (KEY_UP in self.pressed)
-        if now - self.last_player_move >= (COOLDOWN_MS / 1000):
-            if dy == -1:
-                self.p.move("N", self.board)
-            elif dx == 1:
-                self.p.move("E", self.board)
-            elif dy == 1:
-                self.p.move("S", self.board)
-            elif dx == -1:
-                self.p.move("W", self.board)
-            self.last_player_move = now
-        eat = self.board.eat(self.p.location)
-        if eat == 1:
-            self.score += self.cfg["points_per_pacgum"]
-        elif eat == 2:
-            self.edible_until = (time.monotonic() +
-                                 (self.cfg["edible_duration"] / 1000))
-            for ghost in self.ghosts:
-                ghost.edible = True
-            self.score += self.cfg["points_per_super_pacgum"]
-        if not self.freeze_ghosts:
-            if now - self.last_ghost_move >= (COOLDOWN_MS / 1000):
-                for ghost in self.ghosts:
-                    ghost.move(ghost.decide_direction(self.p.location, b), b)
-                    self.last_ghost_move = now
-        if now >= self.edible_until:
-            for ghost in self.ghosts:
-                ghost.edible = False
-        for ghost in self.ghosts:
-            if self.p.location == ghost.location:
-                if not ghost.edible:
-                    if not self.invencible:
-                        self.p.lives -= 1
-                        self.p.respawn()
-                else:
-                    self.score += self.cfg["points_per_ghost"]
-                    ghost.respawn()
-        self.last_time = now
-        # self.world.update(dt)
-
-    def frame(self, _param: object) -> None:
-        now = time.monotonic()
-        dt = min((now - self.last_time), MAX_DT)
-        self.last_time = now
-        screen = self.view.screen
-        self.update(now, dt)
-        self.m.mlx_sync(self.mlx, self.m.SYNC_IMAGE_WRITABLE, screen.ptr)
-        screen.pixels[:] = self.view.background[self.view.palette]
-        self.view.draw_pac_dots(self.board)
-        self.view.draw_super_pac_dots(self.board)
-        self.view.draw_figures(self.entities)
-        # self.view.draw_hud()
-        self.m.mlx_put_image_to_window(self.mlx, self.win, screen.ptr, 0, 0)
-        time.sleep(max(0.0, FRAME_TIME - (time.monotonic() - now)))
 
     def on_press(self, keycode: int, _param: object) -> None:
         if keycode == KEY_ESC:
             self.m.mlx_loop_exit(self.mlx)
         # elif keycode == ord("d"):
             # self.world.kill_pac()
+        elif keycode == KEY_SPACE:
+            self.paused = not self.paused
+            self.running = not self.paused
+        elif keycode in KEY_ARROW:
+            self.last_arrow_pressed = keycode
         elif keycode in KEY_PALETTE:
             self.palette(KEY_PALETTE[keycode])
         self.pressed.add(keycode)
@@ -380,6 +320,81 @@ class App:
 
     def on_close(self, _param: object) -> None:
         self.m.mlx_loop_exit(self.mlx)
+
+    def frame(self, _param: object) -> None:
+        now = time.monotonic()
+        dt = min((now - self.last_time), MAX_DT)
+        self.last_time = now
+        if self.running:
+            self.update(dt)
+        screen = self.view.screen
+        self.m.mlx_sync(self.mlx, self.m.SYNC_IMAGE_WRITABLE, screen.ptr)
+        screen.pixels[:] = self.view.background[self.view.palette]
+        self.view.draw_pac_dots(self.board)
+        self.view.draw_super_pac_dots(self.board)
+        self.view.draw_figures(self.entities)
+        # self.view.draw_hud()
+
+        status = "PAUSED" if self.paused else ""
+        self.m.mlx_string_put(self.mlx, self.win, 10, 20, 0xFFFFFF00,
+                              f"FPS {self.fps:5.1f}  {status}")
+        self.m.mlx_put_image_to_window(self.mlx, self.win, screen.ptr, 0, 0)
+        time.sleep(max(0.0, FRAME_TIME - (time.monotonic() - now)))
+
+    def update(self, dt: float) -> None:
+        b = self.board
+        if self.p.lives < 1:
+            self.running = False
+            return
+        if len(b.pacgums) == 0 and len(b.superpacgum) == 0:
+            self.game_won = True
+            self.running = False
+            return
+        # ------- player movement -------
+        new_dir = KEY_ARROW_DIR[self.last_arrow_pressed]
+        if self.p.can_move(new_dir, b):
+            self.p.move(new_dir, b)
+        else:
+            self.p.move(self.p.last_direction, b)
+        # dx = (KEY_RIGHT in self.pressed) - (KEY_LEFT in self.pressed)
+        # dy = (KEY_DOWN in self.pressed) - (KEY_UP in self.pressed)
+        # if dy == -1:
+        #     self.p.move("N", b)
+        # elif dx == 1:
+        #     self.p.move("E", b)
+        # elif dy == 1:
+        #     self.p.move("S", b)
+        # elif dx == -1:
+        #     self.p.move("W", b)
+        self.p.update(dt)
+        eat = self.board.eat(self.p.location)
+        if eat == 1:
+            self.score += self.cfg["points_per_pacgum"]
+        elif eat == 2:
+            self.edible_left = self.cfg["edible_duration"] / 1000
+            for ghost in self.ghosts:
+                ghost.edible = True
+            self.score += self.cfg["points_per_super_pacgum"]
+        if not self.freeze_ghosts:
+            for ghost in self.ghosts:
+                if ghost.direction is None:     # only decide when on a tile
+                    ghost.move(ghost.decide_direction(self.p.location, b), b)
+                ghost.update(dt)
+        self.edible_left = max(0.0, self.edible_left - dt)
+        if self.edible_left == 0:
+            for ghost in self.ghosts:
+                ghost.edible = False
+        for ghost in self.ghosts:
+            px, py = self.p.position
+            gx, gy = ghost.position
+            if abs(px - gx) + abs(py - gy) < 0.5:
+                if not ghost.edible:
+                    if not self.invencible:
+                        self.p.lives -= 1
+                        self.p.respawn()
+                else:
+                    self.score += self.cfg["points_per_ghost"]
+                    ghost.respawn()
 
     def run(self) -> int:
         self.palette(BLUE)
