@@ -26,15 +26,10 @@ class Ghost(Entity):
         self.name = name
         self.edible = False
         self.home = location
-        self.target: tuple[int, int] = CORNER_TARGETS[name]
         self.mode = Mode.SCATTER
 
-    def decide_direction(self, mode: int, player_loc: tuple[int, int], board: Board) -> str:
+    def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
         candidates = {}
-        if mode == 1:
-            target = self.target
-        else:
-            target = player_loc
 
         if not self.last_direction == "S" and self.can_move("N", board):
             dx, dy = DELTAS["N"]
@@ -88,3 +83,44 @@ class Ghost(Entity):
     def respawn(self) -> None:
         super().respawn()
         self.edible = False
+
+
+class Blinky(Ghost):
+    def __init__(self, location: tuple[int, int]):
+        super().__init__("blinky", location)
+
+    def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
+        return super().decide_direction(mode, target, board)
+
+
+class Pinky(Ghost):
+    def __init__(self, location: tuple[int, int]):
+        super().__init__("pinky", location)
+        self.target: tuple[int, int] = CORNER_TARGETS["pinky"]
+
+    def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
+        if mode == 1:
+            target = self.target
+        return super().decide_direction(mode, target, board)
+
+
+class Inky(Ghost):
+    def __init__(self, location: tuple[int, int]):
+        super().__init__("inky", location)
+        self.target: tuple[int, int] = CORNER_TARGETS["inky"]
+
+    def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
+        if mode == 1:
+            target = self.target
+        return super().decide_direction(mode, target, board)
+
+
+class Clyde(Ghost):
+    def __init__(self, location: tuple[int, int]):
+        super().__init__("clyde", location)
+        self.target: tuple[int, int] = CORNER_TARGETS["clyde"]
+
+    def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
+        if mode == 1:
+            target = self.target
+        return super().decide_direction(mode, target, board)

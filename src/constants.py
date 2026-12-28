@@ -38,14 +38,14 @@ POWER_TILES: set[tuple[int, int]] = {
 DOT_TILES: dict[str, tuple[int, int]] = {"dot": DOT, "power": POWER}
 GHOST_TILES: list[tuple[int, int]] = [
     (0 * CELL_TILES + 1, 0 * CELL_TILES + 1),
-    (0 * CELL_TILES + 1, (MAZE_SIZE[1] - 1) * CELL_TILES + 1),
     ((MAZE_SIZE[0] - 1) * CELL_TILES + 1, 0 * CELL_TILES + 1),
+    (0 * CELL_TILES + 1, (MAZE_SIZE[1] - 1) * CELL_TILES + 1),
     ((MAZE_SIZE[0] - 1) * CELL_TILES + 1, (MAZE_SIZE[1] - 1) * CELL_TILES + 1)
 ]
 CORNER_TARGETS = {
     "pinky": (0 * CELL_TILES + 1, 0 * CELL_TILES + 0),
-    "blinky": (0 * CELL_TILES + 1, (MAZE_SIZE[1] - 1) * CELL_TILES + 0),
-    "clyde": ((MAZE_SIZE[0] - 1) * CELL_TILES + 1, 0 * CELL_TILES + 2),
+    "blinky": ((MAZE_SIZE[0] - 1) * CELL_TILES + 1, 0 * CELL_TILES + 0),
+    "clyde": (0 * CELL_TILES + 1, (MAZE_SIZE[1] - 1) * CELL_TILES + 2),
     "inky": ((MAZE_SIZE[0] - 1) * CELL_TILES + 1, (MAZE_SIZE[1] - 1) * CELL_TILES + 2)
 }
 DEATH_FRAMES = len(FIGURES["pac"]["dead"])

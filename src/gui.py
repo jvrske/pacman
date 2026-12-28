@@ -9,7 +9,7 @@ from maze_cell import cell_pieces
 from figures import FIGURES
 from maze_loader import Board
 from player import Player
-from ghost import Ghost
+from ghost import Ghost, Blinky, Pinky, Inky, Clyde
 from entity import Entity
 from constants import (
     BLUE, CELL_PX, CELL_TILES, DEATH_DURATION, DEATH_FRAMES, DOT, E, FILLED,
@@ -278,10 +278,10 @@ class App:
 
         self.p = Player("New Player", self.board.entry, cfg["lives"])
         self.ghosts = [
-            Ghost("blinky", GHOST_TILES[0]),
-            Ghost("pinky", GHOST_TILES[1]),
-            Ghost("inky", GHOST_TILES[2]),
-            Ghost("clyde", GHOST_TILES[3])
+            Pinky(GHOST_TILES[0]),
+            Blinky(GHOST_TILES[1]),
+            Inky(GHOST_TILES[2]),
+            Clyde(GHOST_TILES[3])
         ]
         self.entities: list[Entity] = []
         self.entities.append(self.p)
