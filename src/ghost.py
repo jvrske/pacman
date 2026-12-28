@@ -1,6 +1,9 @@
+from enum import Enum
+
 from entity import Entity
 from maze_loader import Board
 from figures import FIGURES
+from constants import CORNER_TARGETS
 
 DELTAS = {
     "N": (0, -1),
@@ -8,39 +11,54 @@ DELTAS = {
     "S": (0, 1),
     "W": (-1, 0)
 }
+OPPOSITE = {"N": "S", "S": "N", "E": "W", "W": "E"}
+
+
+class Mode(Enum):
+    CHASE = 0
+    SCATTER = 1
+    SCARE = 2
 
 
 class Ghost(Entity):
     def __init__(self, name: str, location: tuple[int, int]):
-        super().__init__(location, type=name, speed=3.5)
+        super().__init__(location, type=name, speed=5.5)
         self.name = name
         self.edible = False
         self.home = location
+        self.target: tuple[int, int] = CORNER_TARGETS[name]
+        self.mode = Mode.SCATTER
 
-    def decide_direction(self, player_loc: tuple[int, int], board: Board) -> str:
+    def decide_direction(self, mode: int, player_loc: tuple[int, int], board: Board) -> str:
         candidates = {}
+        if mode == 1:
+            target = self.target
+        else:
+            target = player_loc
 
-        if self.can_move("N", board):
+        if not self.last_direction == "S" and self.can_move("N", board):
             dx, dy = DELTAS["N"]
             new_pos = (self.location[0] + dx, self.location[1] + dy)
-            dist = self.calc_dist(new_pos, player_loc)
+            dist = self.calc_dist(new_pos, target)
             candidates["N"] = dist
-        if self.can_move("E", board):
+        if not self.last_direction == "W" and self.can_move("E", board):
             dx, dy = DELTAS["E"]
             new_pos = (self.location[0] + dx, self.location[1] + dy)
-            dist = self.calc_dist(new_pos, player_loc)
+            dist = self.calc_dist(new_pos, target)
             candidates["E"] = dist
-        if self.can_move("S", board):
+        if not self.last_direction == "N" and self.can_move("S", board):
             dx, dy = DELTAS["S"]
             new_pos = (self.location[0] + dx, self.location[1] + dy)
-            dist = self.calc_dist(new_pos, player_loc)
+            dist = self.calc_dist(new_pos, target)
             candidates["S"] = dist
-        if self.can_move("W", board):
+        if not self.last_direction == "E" and self.can_move("W", board):
             dx, dy = DELTAS["W"]
             new_pos = (self.location[0] + dx, self.location[1] + dy)
-            dist = self.calc_dist(new_pos, player_loc)
+            dist = self.calc_dist(new_pos, target)
             candidates["W"] = dist
 
+        if not candidates and self.last_direction is not None:   # dead end
+            return OPPOSITE[self.last_direction]
         if not self.edible:
             return min(candidates, key=candidates.__getitem__)
         else:
@@ -50,10 +68,22 @@ class Ghost(Entity):
                   player_loc: tuple[int, int]) -> int:
         return abs(ghost_loc[0] - player_loc[0]) + abs(ghost_loc[1] - player_loc[1])
 
+    def change_mode(self, mode: int) -> None:
+        if mode == 0:
+            self.mode = Mode.CHASE
+        elif mode == 1:
+            self.mode = Mode.SCATTER
+        elif mode == 2:
+            self.mode = Mode.SCARE
+
     def _sprites(self) -> list[tuple[int, int]]:
         if self.edible:
             return FIGURES[self.type]["scared"][:2]
         return super()._sprites()
+
+    def update(self, dt: float) -> None:
+        self.cur_speed = self.speed * 0.7 if self.edible else self.speed
+        return super().update(dt)
 
     def respawn(self) -> None:
         super().respawn()

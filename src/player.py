@@ -4,7 +4,7 @@ from constants import KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT
 
 class Player(Entity):
     def __init__(self, name: str, location: tuple[int, int], lives: int):
-        super().__init__(location, type="pac", speed=4.0)
+        super().__init__(location, type="pac", speed=6.0)
         self.type = "pac"
         self.name = name
         self.lives = lives

@@ -297,6 +297,8 @@ class App:
         self.running = True   # ainda necessário?
         self.paused = False
         self.fps: float = 0.0
+        self.mode = 1
+        self.mode_left = 7.0
 
     def palette(self, palette: int) -> None:
         self.view.palette = palette
@@ -356,16 +358,6 @@ class App:
             self.p.move(new_dir, b)
         else:
             self.p.move(self.p.last_direction, b)
-        # dx = (KEY_RIGHT in self.pressed) - (KEY_LEFT in self.pressed)
-        # dy = (KEY_DOWN in self.pressed) - (KEY_UP in self.pressed)
-        # if dy == -1:
-        #     self.p.move("N", b)
-        # elif dx == 1:
-        #     self.p.move("E", b)
-        # elif dy == 1:
-        #     self.p.move("S", b)
-        # elif dx == -1:
-        #     self.p.move("W", b)
         self.p.update(dt)
         eat = self.board.eat(self.p.location)
         if eat == 1:
@@ -376,9 +368,14 @@ class App:
                 ghost.edible = True
             self.score += self.cfg["points_per_super_pacgum"]
         if not self.freeze_ghosts:
+            if self.edible_left == 0:
+                self.mode_left = max(0.0, self.mode_left - dt)
+                if self.mode_left == 0:
+                    self.mode = abs(self.mode - 1)
+                    self.mode_left = 7.0 if self.mode == 1 else 20.0   # scatter 7s, chase 20s
             for ghost in self.ghosts:
                 if ghost.direction is None:     # only decide when on a tile
-                    ghost.move(ghost.decide_direction(self.p.location, b), b)
+                    ghost.move(ghost.decide_direction(self.mode, self.p.location, b), b)
                 ghost.update(dt)
         self.edible_left = max(0.0, self.edible_left - dt)
         if self.edible_left == 0:

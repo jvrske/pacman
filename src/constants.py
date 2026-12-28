@@ -42,6 +42,12 @@ GHOST_TILES: list[tuple[int, int]] = [
     ((MAZE_SIZE[0] - 1) * CELL_TILES + 1, 0 * CELL_TILES + 1),
     ((MAZE_SIZE[0] - 1) * CELL_TILES + 1, (MAZE_SIZE[1] - 1) * CELL_TILES + 1)
 ]
+CORNER_TARGETS = {
+    "pinky": (0 * CELL_TILES + 1, 0 * CELL_TILES + 0),
+    "blinky": (0 * CELL_TILES + 1, (MAZE_SIZE[1] - 1) * CELL_TILES + 0),
+    "clyde": ((MAZE_SIZE[0] - 1) * CELL_TILES + 1, 0 * CELL_TILES + 2),
+    "inky": ((MAZE_SIZE[0] - 1) * CELL_TILES + 1, (MAZE_SIZE[1] - 1) * CELL_TILES + 2)
+}
 DEATH_FRAMES = len(FIGURES["pac"]["dead"])
 DEATH_DURATION = 1.4
 

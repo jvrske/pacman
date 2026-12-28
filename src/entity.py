@@ -26,6 +26,7 @@ class Entity:
         self.home = location
         self.sprite_dir: str = "left"
         self.speed = speed                  # tiles per second
+        self.cur_speed = speed
         self.direction: str | None = None   # None = standing on a tile
         self.last_direction: str | None = None
         self.progress: float = 0.0          # 0.0 = start, 1.0 = next tile
@@ -50,7 +51,7 @@ class Entity:
             self.progress = 0.0
             return
         self.anim_time += dt
-        self.progress += self.speed * dt
+        self.progress += self.cur_speed * dt
         if self.progress >= 1.0:            # arrived at the next tile
             dx, dy = DELTAS[self.direction]
             self.location = (self.location[0] + dx, self.location[1] + dy)
