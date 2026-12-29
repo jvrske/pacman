@@ -1,15 +1,7 @@
 from mazegenerator import MazeGenerator
-from constants import CELL_TILES, ALL_WALLS
+from constants import ALL_WALLS, CELL_TILES, DIRECTIONS
 from typing import cast
 import sys
-
-
-DIRECTIONS = {
-    "N": 1,
-    "E": 2,
-    "S": 4,
-    "W": 8
-}
 
 
 class Board:

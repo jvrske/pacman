@@ -2,16 +2,8 @@ from enum import Enum
 
 from entity import Entity
 from maze_loader import Board
-from figures import FIGURES
-from constants import CORNER_TARGETS
-
-DELTAS = {
-    "N": (0, -1),
-    "E": (1, 0),
-    "S": (0, 1),
-    "W": (-1, 0)
-}
-OPPOSITE = {"N": "S", "S": "N", "E": "W", "W": "E"}
+from constants import DELTAS, FIGURES, OPPOSITE
+# from constants import CORNER_TARGETS
 
 
 class Mode(Enum):
@@ -25,7 +17,9 @@ class Ghost(Entity):
         super().__init__(location, type=name, speed=5.5)
         self.name = name
         self.edible = False
+        self.flashing = False
         self.home = location
+        self.target: tuple[int, int] = location
         self.mode = Mode.SCATTER
 
     def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
@@ -73,7 +67,10 @@ class Ghost(Entity):
 
     def _sprites(self) -> list[tuple[int, int]]:
         if self.edible:
-            return FIGURES[self.type]["scared"][:2]
+            sprites = FIGURES[self.type]["scared"]
+            if self.flashing:
+                return sprites[2:]   # white sprites
+            return sprites[:2]       # blue sprites
         return super()._sprites()
 
     def update(self, dt: float) -> None:
@@ -96,7 +93,7 @@ class Blinky(Ghost):
 class Pinky(Ghost):
     def __init__(self, location: tuple[int, int]):
         super().__init__("pinky", location)
-        self.target: tuple[int, int] = CORNER_TARGETS["pinky"]
+        # self.target: tuple[int, int] = CORNER_TARGETS["pinky"]
 
     def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
         if mode == 1:
@@ -107,7 +104,7 @@ class Pinky(Ghost):
 class Inky(Ghost):
     def __init__(self, location: tuple[int, int]):
         super().__init__("inky", location)
-        self.target: tuple[int, int] = CORNER_TARGETS["inky"]
+        # self.target: tuple[int, int] = CORNER_TARGETS["inky"]
 
     def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
         if mode == 1:
@@ -118,7 +115,7 @@ class Inky(Ghost):
 class Clyde(Ghost):
     def __init__(self, location: tuple[int, int]):
         super().__init__("clyde", location)
-        self.target: tuple[int, int] = CORNER_TARGETS["clyde"]
+        # self.target: tuple[int, int] = CORNER_TARGETS["clyde"]
 
     def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
         if mode == 1:

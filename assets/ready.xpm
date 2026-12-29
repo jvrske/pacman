@@ -1,0 +1,16 @@
+/* XPM */
+static char *ready[] = {
+/* columns rows colors chars-per-pixel */
+"48 8 2 1 ",
+". c #000000",
+"Y c #FFFF00",
+/* pixels */
+".YYYYYY...YYYYYY...YYY...YYYYY....YY..YY....YYY.",
+".YY...YY..YY......YY.YY..YY..YY...YY..YY....YYY.",
+".YY...YY..YY.....YY...YY.YY...YY..YY..YY...YYY..",
+".YY..YYY..YYYYY..YY...YY.YY...YY...YYYY....YY...",
+".YYYYY....YY.....YYYYYYY.YY...YY....YY.....Y....",
+".YY.YYY...YY.....YY...YY.YY..YY.....YY..........",
+".YY..YYY..YYYYYY.YY...YY.YYYYY......YY....Y.....",
+"................................................"
+};

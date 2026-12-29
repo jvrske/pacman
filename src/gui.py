@@ -4,25 +4,36 @@ from enum import Enum, auto
 from pathlib import Path
 
 from mlx import Mlx
-from mazegenerator import MazeGenerator
 from maze_cell import cell_pieces
-from figures import FIGURES
 from maze_loader import Board
 from player import Player
 from ghost import Ghost, Blinky, Pinky, Inky, Clyde
 from entity import Entity
+from highscores import load_highscores, save_highscore
 from constants import (
     BLUE, CELL_PX, CELL_TILES, DEATH_DURATION, DEATH_FRAMES, DOT, E, FILLED,
-    GHOST_TILES, KEY_DOWN, KEY_ESC, KEY_LEFT, KEY_PALETTE, KEY_RIGHT, KEY_UP,
+    KEY_DOWN, KEY_ESC, KEY_LEFT, KEY_PALETTE, KEY_RIGHT, KEY_UP,
     KEY_SPACE, MAZE_CELL_PX, MAZE_SHEET_FILE, MAZE_SHEET_TILE_AND_GAP,
-    MAZE_SHEET_X0, MAZE_SIZE, MAZE_TILE_SIZE, N, POWER, POWER_TILES, S, SCALE,
-    SPRITE_SHEET_FILE, SPRITE_SHEET_X0, SPRITE_SIZE, W, WHITE, KEY_ARROW, KEY_ARROW_DIR
+    MAZE_SHEET_X0, MAZE_TILE_SIZE, N, POWER, S, SCALE,
+    SPRITE_SHEET_FILE, SPRITE_SHEET_X0, SPRITE_SIZE, W, WHITE, KEY_ARROW, KEY_ARROW_DIR,
+    HUD_PX, READY_FILE, DIGITS_FILE, DIGIT_WIDTHS, DIGIT_STEP,
+    FIGURES, FRAME_TIME, MAX_DT, POINTS_TIME, READY_TIME, FONT_FILE, FONT_WHITE, FONT_YELLOW,
+    LOGO_FILE, CHAR_PX, FONT_CHARS, MENU_ITEMS, KEY_ENTER, HELP_LINES, KEY_BACKSPACE, MAX_NAME,
+    FLASH_STEP, FLASH_TIME
 )
 
 
 class Phase(Enum):
     PLAYING = auto()
     DYING = auto()
+
+
+class State(Enum):
+    MENU = auto()
+    GAME = auto()
+    SCORES = auto()
+    HELP = auto()
+    GAMEOVER = auto()
 
 
 class Image:
@@ -49,6 +60,13 @@ class Image:
         ptr, w, h = m.mlx_png_file_to_image(mlx_ptr, str(path))
         if ptr is None:
             raise RuntimeError(f"failed to load png at {path}")
+        return cls(m, mlx_ptr, ptr, w, h)
+
+    @classmethod
+    def load_xpm(cls, m: Mlx, mlx_ptr: int, path: Path) -> 'Image':
+        ptr, w, h = m.mlx_xpm_file_to_image(mlx_ptr, str(path))
+        if ptr is None:
+            raise RuntimeError(f"failed to load xpm at {path}")
         return cls(m, mlx_ptr, ptr, w, h)
 
     def destroy(self) -> None:
@@ -102,54 +120,6 @@ class Animation:
     def index(self) -> int:
         return min(int(self.elapsed / self.frame_duration),
                    self.frame_count - 1)
-
-
-class World:
-    def __init__(self) -> None:
-        self.mazegen = MazeGenerator(MAZE_SIZE, False)
-        self.maze = self.mazegen.maze
-        print(self.maze)
-        center_x, center_y = MAZE_SIZE[0] // 2 - 1, MAZE_SIZE[1] // 2 - 1
-        pinky_x, pinky_y = center_x, center_y + 2
-        self.figures: dict[str, tuple[int, int]] = {
-            "pac": (center_x, center_y),
-            "pinky": (pinky_x, pinky_y)
-        }
-        self.dots: dict[tuple[int, int], str] = self.make_dots()
-        px, py = self.figures["pac"]
-        self.dots.pop((px * CELL_TILES + 1, py * CELL_TILES + 1))
-        self.phase = Phase.PLAYING
-        self.death = Animation(DEATH_FRAMES, DEATH_DURATION / DEATH_FRAMES)
-
-    def make_dots(self) -> dict[tuple[int, int], str]:
-        """Pac dot on center and every corridor tile"""
-        dots: dict[tuple[int, int], str] = {}
-        for y, line in enumerate(self.maze):
-            for x, cell in enumerate(line):
-                if cell == N | E | S | W:
-                    continue
-                cx, cy = x * CELL_TILES + 1, y * CELL_TILES + 1
-                dots[(cx, cy)] = "power" if (x, y) in POWER_TILES else "dot"
-                for wall, (dx, dy) in ((N, (0, -1)), (E, (1, 0)), (S, (0, 1)), (W, (-1, 0))):
-                    if not cell & wall:
-                        dots[(cx + dx, cy + dy)] = "dot"
-        return dots
-
-    def kill_pac(self) -> None:
-        if self.phase is Phase.PLAYING:
-            self.phase = Phase.DYING
-            self.death.reset()
-
-    def respawn(self) -> None:
-        self.mazegen.generate()
-
-    def update(self, dt: float) -> None:
-        if self.phase is Phase.DYING:
-            self.death.update(dt)
-            if self.death.done:
-                self.respawn()
-                self.phase = Phase.PLAYING
-            return
 
 
 class TileSheet:
@@ -206,9 +176,33 @@ class Renderer:
         self.screen = Image.new(m, mlx_ptr, maze_size[0], maze_size[1])
         self.palette = BLUE
         self.background: dict[int, bytes] = {}
+        self.ready_img = Image.load_xpm(m, mlx_ptr, READY_FILE)
+        self.ready: list[bytes] = self.scale_ready(self.ready_img)
+        self.digits_img = Image.load_xpm(m, mlx_ptr, DIGITS_FILE)
+        self.digits: list[bytes] = self.scale_ready(self.digits_img)
+        self.font_img = Image.load_xpm(m, mlx_ptr, FONT_FILE)
+        self.font: list[bytes] = self.scale_ready(self.font_img)
+        self.logo_img = Image.load_png(m, mlx_ptr, LOGO_FILE)
+
+    def scale_ready(self, img: Image) -> list[bytes]:
+        scaled: list[bytes] = []
+        for r in range(img.height):
+            s = r * img.size_line
+            src = bytes(img.pixels[s:s + img.width * 4])
+            wide = b"".join(src[i:i + 4] * SCALE for i in range(0, len(src), 4))
+            scaled.extend([wide] * SCALE)
+        return scaled
+
+    def clear(self) -> None:
+        black = bytearray(4)
+        black[self.screen.alpha_idx] = 255
+        self.screen.pixels[:] = bytes(black) * (len(self.screen.pixels) // 4)
 
     def build(self, board: Board) -> None:
         start = time.monotonic()
+        black = bytearray(4)
+        black[self.screen.alpha_idx] = 255
+        self.screen.pixels[:] = bytes(black) * (len(self.screen.pixels) // 4)
         for palette in FILLED, BLUE, WHITE:
             self.background[palette] = self.make_palette(board, palette)
         print(f"maze backgrounds created in {time.monotonic() - start:.3f} s")
@@ -222,53 +216,142 @@ class Renderer:
                     for tx in range(CELL_TILES):
                         row, col = pieces[ty][tx]
                         tile = self.tiles.get_tile(row + palette, col, sheet=0)
-                        paste(self.screen, tile, (x * CELL_TILES + tx) * CELL_PX, (y * CELL_TILES + ty) * CELL_PX)
+                        paste(self.screen, tile, (x * CELL_TILES + tx) * CELL_PX, (y * CELL_TILES + ty) * CELL_PX + HUD_PX)
         return bytes(self.screen.pixels)
 
     def draw_pac_dots(self, board: Board) -> None:
         for tx, ty in board.pacgums:
             row, col = DOT
             tile = self.tiles.get_tile(row + self.palette, col, sheet=0)
-            paste(self.screen, tile, tx * CELL_PX, ty * CELL_PX)
+            paste(self.screen, tile, tx * CELL_PX, ty * CELL_PX + HUD_PX)
 
     def draw_super_pac_dots(self, board: Board) -> None:
         for tx, ty in board.superpacgum:
             row, col = POWER
             tile = self.tiles.get_tile(row + self.palette, col, sheet=0)
-            paste(self.screen, tile, tx * CELL_PX, ty * CELL_PX)
+            paste(self.screen, tile, tx * CELL_PX, ty * CELL_PX + HUD_PX)
 
-    def draw_figures(self, entities: list[Entity]) -> None:
-        # dying = board.phase is Phase.DYING
+    def draw_figures(self, entities: list[Entity], phase: Phase, death_i: int) -> None:
         offset = (CELL_PX - SPRITE_SIZE * SCALE) // 2
         for e in entities:
             cx, cy = e.position
-            # if (dying and k == "pac"):
-            #     r, c = FIGURES["pac"]["dead"][board.death.index]
-            # else:
-            r, c = e.sprite()
+            if phase is Phase.DYING and isinstance(e, Player):
+                r, c = FIGURES["pac"]["dead"][death_i]
+            else:
+                r, c = e.sprite()
             tile = self.tiles.get_tile(r, c, sheet=1)
             paste_sprite(self.screen, tile,
                          round(cx * CELL_PX) + offset,
-                         round(cy * CELL_PX) + offset)
+                         round(cy * CELL_PX + HUD_PX) + offset)
 
+    def draw_lives(self, lives: int) -> None:
+        size = SPRITE_SIZE * SCALE
+        row, col = FIGURES["pac"]["left"][1]
+        tile = self.tiles.get_tile(row, col, sheet=1)
+        y = self.screen.height - HUD_PX + (HUD_PX - size) // 2
+        for i in range(min(lives, 5)):
+            x = 4 + i * (size + 4)
+            paste_sprite(self.screen, tile, x, y)
 
-PAC_DEATH_TIME: float = 2
-FRAME_TIME = 1 / 60
-MAX_DT = 0.05
+    def draw_points(self, points: int, point_type: str, location: tuple[int, int]) -> None:
+        numbers = [int(c) for c in str(points)]
+        width = (sum(DIGIT_WIDTHS[n] + 1 for n in numbers) - 1) * SCALE
+        x = location[0] * CELL_PX + (CELL_PX - width) // 2
+        x = max(0, min(x, self.screen.width - width))
+        y = (location[1] * CELL_PX + HUD_PX
+             + (CELL_PX - len(self.digits)) // 2)
+        for n in numbers:
+            start = n * DIGIT_STEP * SCALE * 4
+            end = start + DIGIT_WIDTHS[n] * SCALE * 4
+            paste_sprite(self.screen, [row[start:end] for row in self.digits], x, y)
+            x += (DIGIT_WIDTHS[n] + 1) * SCALE
+
+    def draw_ready(self) -> None:
+        x = (self.screen.width - self.ready_img.width * SCALE) // 2
+        y = (self.screen.height - HUD_PX - len(self.ready)) // 2
+        paste_sprite(self.screen, self.ready, x, y)
+
+    def draw_text(self, text: str, y: int, color: int = FONT_WHITE,
+                  x: int | None = None) -> None:
+        if x is None:                # no x means center the text on the screen
+            x = (self.screen.width - len(text) * CHAR_PX) // 2
+        top = color * CHAR_PX
+        for char in text:
+            if char in FONT_CHARS:
+                start = FONT_CHARS.index(char) * CHAR_PX * 4
+                end = start + CHAR_PX * 4
+                tile = [row[start:end] for row in self.font[top:top + CHAR_PX]]
+                paste(self.screen, tile, x, y)
+            x += CHAR_PX
+
+    def draw_hud(self, score: int, high_score: int, time_left: int,
+                 level: int, paused: bool) -> None:
+        right = self.screen.width - 10
+        bottom = self.screen.height - HUD_PX + (HUD_PX - CHAR_PX) // 2
+
+        # top left
+        self.draw_text("1UP", 2, x=10 + 3 * CHAR_PX)
+        self.draw_text(f"{score:02d}".rjust(6), 20, x=10)
+        # top centre
+        self.draw_text("HIGH SCORE", 2)
+        self.draw_text(f"{high_score:02d}".rjust(6), 20)
+        # top right
+        self.draw_text("TIME", 2, x=right - 4 * CHAR_PX)
+        self.draw_text(str(time_left).rjust(4), 20, x=right - 4 * CHAR_PX)
+        # bottom
+        self.draw_text(f"LEVEL {level}", bottom)
+        if paused:
+            self.draw_text("PAUSED", bottom, FONT_YELLOW,
+                           x=right - 6 * CHAR_PX)
+
+    def draw_logo(self, y: int) -> None:
+        img = self.logo_img
+        size = img.width * 4
+        rows = [bytes(img.pixels[r * img.size_line: r * img.size_line + size])
+                for r in range(img.height)]
+        paste(self.screen, rows, (self.screen.width - img.width) // 2, y)
+
+    def draw_menu(self, selected: int) -> None:
+        self.clear()
+        self.draw_logo(80)
+        for i, item in enumerate(MENU_ITEMS):
+            color = FONT_YELLOW if i == selected else FONT_WHITE
+            self.draw_text(item, 280 + i * 50, color)
+
+    def draw_page(self, title: str, lines: list[str]) -> None:
+        self.clear()
+        self.draw_text(title, 60, FONT_YELLOW)
+        for i, line in enumerate(lines):
+            self.draw_text(line, 130 + i * 35)
+        self.draw_text("ESC - BACK", self.screen.height - 50, FONT_YELLOW)
+
+    def draw_gameover(self, name: str, score: int, won: bool) -> None:
+        self.clear()
+        self.draw_text("YOU WIN" if won else "GAME OVER", 100, FONT_YELLOW)
+        self.draw_text(f"SCORE {score:06d}", 170)
+        self.draw_text("TYPE YOUR NAME", 260)
+        self.draw_text(name.ljust(MAX_NAME, "-"), 310, FONT_YELLOW)
+        self.draw_text("ENTER - SAVE", 400)
+        self.draw_text("ESC - SKIP", 435)
 
 
 class App:
     def __init__(self, cfg: dict) -> None:
         self.cfg = cfg
-        self.board = Board(width=cfg["width"], height=cfg["height"],
+        self.levels: list[dict] = cfg["levels"]
+        self.board = Board(width=self.levels[0]["width"],
+                           height=self.levels[0]["height"],
                            seed=cfg["seed"])
-        # self.world = World()
         self.m = Mlx()
         self.mlx = self.m.mlx_init()
         if self.mlx is None:
             sys.exit("mlx_init() failed")
-        self.maze_size: tuple[int, int] = (cfg["width"] * MAZE_CELL_PX,
-                                           cfg["height"] * MAZE_CELL_PX)
+
+        # the window has to fit the biggest level
+        max_width = max(lv["width"] for lv in self.levels)
+        max_height = max(lv["height"] for lv in self.levels)
+        self.maze_size: tuple[int, int] = (
+            max_width * MAZE_CELL_PX, max_height * MAZE_CELL_PX + HUD_PX * 2)
         self.win = self.m.mlx_new_window(self.mlx, self.maze_size[0],
                                          self.maze_size[1], "PacMan")
         if self.win is None:
@@ -278,15 +361,18 @@ class App:
 
         self.p = Player("New Player", self.board.entry, cfg["lives"])
         self.ghosts = [
-            Pinky(GHOST_TILES[0]),
-            Blinky(GHOST_TILES[1]),
-            Inky(GHOST_TILES[2]),
-            Clyde(GHOST_TILES[3])
+            Pinky((1, 1)),
+            Blinky((1, 1)),
+            Inky((1, 1)),
+            Clyde((1, 1))
         ]
         self.entities: list[Entity] = []
         self.entities.append(self.p)
         self.entities.extend(self.ghosts)
+        self.player_name = ""
         self.score = 0
+        self.level = 1
+        self.time_left = float(cfg["level_max_time"])
         self.edible_left: float = 0.0   # seconds ghosts stay edible
         self.game_won = False
         self.invencible = False
@@ -294,18 +380,120 @@ class App:
         self.pressed: set[int] = set()
         self.last_arrow_pressed = KEY_LEFT
         self.last_time = time.monotonic()
+        self.ready_left: float = READY_TIME
         self.running = True   # ainda necessário?
         self.paused = False
         self.fps: float = 0.0
         self.mode = 1
         self.mode_left = 7.0
+        self.point_sprite: int = 0
+        self.points_left: float = 0.0
+        self.points_loc: tuple[int, int] = (0, 0)
+        self.phase: Phase = Phase.PLAYING
+        self.death: Animation = Animation(DEATH_FRAMES, DEATH_DURATION / DEATH_FRAMES)
+        self.state: State = State.MENU
+        self.selected = 0
+        self.score_lines: list[str] = []
+        self.highscore: int = 0
+        self.set_home_and_target_tiles()
+        self.respawn()
+
+    def open_scores(self) -> None:
+        scores = load_highscores(Path(self.cfg["highscore_filename"]))
+        self.score_lines = [
+            f"{i:2}. {name[:10].upper():<10} {score:06d}"
+            for i, (name, score) in enumerate(scores, start=1)
+        ]
+        if not self.score_lines:
+            self.score_lines = ["NO SCORES YET"]
+        self.state = State.SCORES
+
+    def draw_menu_screens(self) -> None:
+        screen = self.view.screen
+        self.m.mlx_sync(self.mlx, self.m.SYNC_IMAGE_WRITABLE, screen.ptr)
+        if self.state is State.MENU:
+            self.view.draw_menu(self.selected)
+        elif self.state is State.SCORES:
+            self.view.draw_page("HIGHSCORES", self.score_lines)
+        elif self.state is State.HELP:
+            self.view.draw_page("INSTRUCTIONS", HELP_LINES)
+        elif self.state is State.GAMEOVER:
+            self.view.draw_gameover(self.player_name, self.score, self.game_won)
+        self.m.mlx_put_image_to_window(self.mlx, self.win, screen.ptr, 0, 0)
+
+    def new_game(self) -> None:
+        self.score = 0
+        scores = load_highscores(Path(self.cfg["highscore_filename"]))
+        self.highscore = scores[0][1] if scores else 0
+        self.p.lives = self.cfg["lives"]
+        self.point_sprite = 0
+        self.last_arrow_pressed = KEY_LEFT
+        self.game_won = False
+        self.paused = False
+        self.running = True
+        self.level = 0
+        self.next_level()
+        self.state = State.GAME
+
+    def is_flashing(self) -> bool:
+        if self.edible_left == 0 or self.edible_left > FLASH_TIME:
+            return False
+        # 0.2 second steps, even = white, odd = normal
+        return int(self.edible_left / FLASH_STEP) % 2 == 0
+
+    def respawn(self) -> None:
+        self.edible_left = 0.0
+        for e in self.entities:
+            e.respawn()
+        self.ready_left = READY_TIME
+        self.phase = Phase.PLAYING
+        self.death.reset()
+
+    def set_home_and_target_tiles(self) -> None:
+        """Set the start tiles and ghost corners for the current maze size."""
+        left, top = 1, 1
+        right = (self.board.width - 1) * CELL_TILES + 1
+        bottom = (self.board.height - 1) * CELL_TILES + 1
+
+        self.p.home = self.board.entry
+
+        pinky, blinky, inky, clyde = self.ghosts
+        pinky.home, pinky.target = (left, top), (left, top - 1)
+        blinky.home, blinky.target = (right, top), (right, top - 1)
+        inky.home, inky.target = (left, bottom), (right, bottom + 1)
+        clyde.home, clyde.target = (right, bottom), (left, bottom + 1)
+
+    def next_level(self) -> None:
+        self.level += 1
+        size = self.levels[self.level - 1]
+        self.board = Board(width=size["width"], height=size["height"],
+                           seed=self.cfg["seed"] + self.level - 1)
+        self.m.mlx_sync(self.mlx, self.m.SYNC_IMAGE_WRITABLE, self.view.screen.ptr)
+        self.view.build(self.board)
+        self.time_left = float(self.cfg["level_max_time"])
+        self.edible_left = 0.0
+        self.mode = 1
+        self.mode_left = 7.0
+        self.set_home_and_target_tiles()
+        self.respawn()
+
+    def game_over(self) -> None:
+        self.running = False
+        self.player_name = ""
+        self.state = State.GAMEOVER
 
     def palette(self, palette: int) -> None:
         self.view.palette = palette
 
     def on_press(self, keycode: int, _param: object) -> None:
-        if keycode == KEY_ESC:
-            self.m.mlx_loop_exit(self.mlx)
+        if self.state is State.MENU:
+            self.menu_key(keycode)
+        elif keycode == KEY_ESC:
+            self.state = State.MENU
+        elif self.state is State.GAMEOVER:
+            self.gameover_key(keycode)
+        elif self.state is not State.GAME:
+            return
         # elif keycode == ord("d"):
             # self.world.kill_pac()
         elif keycode == KEY_SPACE:
@@ -315,7 +503,41 @@ class App:
             self.last_arrow_pressed = keycode
         elif keycode in KEY_PALETTE:
             self.palette(KEY_PALETTE[keycode])
+        elif keycode == ord("n"):
+            self.board.pacgums.clear()
+            self.board.superpacgum.clear()
         self.pressed.add(keycode)
+
+    def menu_key(self, keycode: int) -> None:
+        if keycode == KEY_UP:
+            self.selected = (self.selected - 1) % len(MENU_ITEMS)
+        elif keycode == KEY_DOWN:
+            self.selected = (self.selected + 1) % len(MENU_ITEMS)
+        elif keycode == KEY_ESC:
+            self.m.mlx_loop_exit(self.mlx)
+        elif keycode == KEY_ENTER:
+            item = MENU_ITEMS[self.selected]
+            if item == "START GAME":
+                self.new_game()
+            elif item == "VIEW HIGHSCORES":
+                self.open_scores()
+            elif item == "INSTRUCTIONS":
+                self.state = State.HELP
+            elif item == "EXIT":
+                self.m.mlx_loop_exit(self.mlx)
+
+    def gameover_key(self, keycode: int) -> None:
+        if keycode == KEY_ENTER:
+            if self.player_name:
+                save_highscore(Path(self.cfg["highscore_filename"]),
+                               self.player_name, self.score)
+                self.open_scores()
+        elif keycode == KEY_BACKSPACE:
+            self.player_name = self.player_name[:-1]
+        elif keycode < 128 and len(self.player_name) < MAX_NAME:
+            char = chr(keycode).upper()
+            if char.isalnum():
+                self.player_name += char
 
     def on_release(self, keycode: int, _param: object) -> None:
         self.pressed.discard(keycode)
@@ -327,30 +549,63 @@ class App:
         now = time.monotonic()
         dt = min((now - self.last_time), MAX_DT)
         self.last_time = now
+        if self.state is not State.GAME:
+            self.draw_menu_screens()
+            time.sleep(max(0.0, FRAME_TIME - (time.monotonic() - now)))
+            return
         if self.running:
             self.update(dt)
         screen = self.view.screen
         self.m.mlx_sync(self.mlx, self.m.SYNC_IMAGE_WRITABLE, screen.ptr)
-        screen.pixels[:] = self.view.background[self.view.palette]
+        flashing = self.is_flashing()
+        for g in self.ghosts:
+            g.flashing = flashing
+        maze_color = WHITE if flashing else self.view.palette
+        screen.pixels[:] = self.view.background[maze_color]
         self.view.draw_pac_dots(self.board)
         self.view.draw_super_pac_dots(self.board)
-        self.view.draw_figures(self.entities)
-        # self.view.draw_hud()
-
-        status = "PAUSED" if self.paused else ""
-        self.m.mlx_string_put(self.mlx, self.win, 10, 20, 0xFFFFFF00,
-                              f"FPS {self.fps:5.1f}  {status}")
+        if self.point_sprite > 0:
+            self.view.draw_points(self.point_sprite, "ghost", self.points_loc)
+        figures: list[Entity] = self.ghosts if self.point_sprite > 0 else self.entities
+        if self.phase is Phase.DYING:
+            figures = [self.p]
+        self.view.draw_figures(figures, self.phase, self.death.index)
+        self.view.draw_lives(self.p.lives)
+        if self.ready_left > 0:
+            self.view.draw_ready()
+        self.view.draw_hud(self.score, max(self.score, self.highscore),
+                           int(self.time_left), self.level, self.paused)
         self.m.mlx_put_image_to_window(self.mlx, self.win, screen.ptr, 0, 0)
         time.sleep(max(0.0, FRAME_TIME - (time.monotonic() - now)))
 
     def update(self, dt: float) -> None:
-        b = self.board
-        if self.p.lives < 1:
-            self.running = False
+        if self.phase is Phase.DYING:
+            self.death.update(dt)
+            if self.death.done:
+                if self.p.lives < 1:
+                    self.game_over()
+                else:
+                    self.respawn()
             return
+        if self.ready_left > 0:
+            self.ready_left = max(0.0, self.ready_left - dt)
+            return
+        if self.point_sprite > 0:
+            self.points_left = max(0.0, self.points_left - dt)
+            if self.points_left == 0:
+                self.point_sprite = 0
+            return
+        b = self.board
         if len(b.pacgums) == 0 and len(b.superpacgum) == 0:
-            self.game_won = True
-            self.running = False
+            if self.level < len(self.levels):
+                self.next_level()
+            else:
+                self.game_won = True
+                self.game_over()
+            return
+        self.time_left = max(0.0, self.time_left - dt)
+        if self.time_left == 0:
+            self.game_over()
             return
         # ------- player movement -------
         new_dir = KEY_ARROW_DIR[self.last_arrow_pressed]
@@ -388,9 +643,13 @@ class App:
                 if not ghost.edible:
                     if not self.invencible:
                         self.p.lives -= 1
-                        self.p.respawn()
+                        self.phase = Phase.DYING
+                        return
                 else:
                     self.score += self.cfg["points_per_ghost"]
+                    self.point_sprite = self.cfg["points_per_ghost"]
+                    self.points_loc = self.p.location
+                    self.points_left = POINTS_TIME
                     ghost.respawn()
 
     def run(self) -> int:
@@ -403,7 +662,9 @@ class App:
         self.m.mlx_loop(self.mlx)
         self.m.mlx_do_key_autorepeaton(self.mlx)
         for img in (self.view.maze_sheet, self.view.sprite_sheet,
-                    self.view.screen):
+                    self.view.screen, self.view.ready_img,
+                    self.view.digits_img, self.view.font_img,
+                    self.view.logo_img):
             img.destroy()
         self.m.mlx_destroy_window(self.mlx, self.win)
         self.m.mlx_release(self.mlx)

@@ -1,0 +1,24 @@
+# Pac-Man configuration
+# Lines starting with # are comments. See the README for every key.
+{
+    "highscore_filename": "highscores.json",
+
+    # one entry per level, played in order
+    "levels": [
+        {"width": 14, "height": 15},
+        {"width": 14, "height": 15},
+        {"width": 14, "height": 15}
+    ],
+
+    "lives": 3,
+    "pacgum": 42,
+    "points_per_pacgum": 10,
+    "points_per_super_pacgum": 50,
+    "points_per_ghost": 200,
+    "seed": 42,
+
+    # seconds
+    "level_max_time": 240,
+    # milliseconds
+    "edible_duration": 8000
+}

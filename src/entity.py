@@ -1,22 +1,5 @@
 from maze_loader import Board
-from figures import FIGURES
-
-
-ANIMATION_FPS = 10
-
-SPRITE = {
-    "N": "up",
-    "E": "right",
-    "S": "down",
-    "W": "left"
-}
-
-DELTAS = {
-    "N": (0, -1),
-    "E": (1, 0),
-    "S": (0, 1),
-    "W": (-1, 0)
-}
+from constants import ANIMATION_FPS, DELTAS, FIGURES, SPRITE
 
 
 class Entity:
