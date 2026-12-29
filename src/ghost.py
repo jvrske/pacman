@@ -84,9 +84,14 @@ class Ghost(Entity):
 
 class Blinky(Ghost):
     def __init__(self, location: tuple[int, int]):
+        self.elroy = False
         super().__init__("blinky", location)
 
     def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
+        remaining_gums = len(board.pacgums) + len(board.superpacgum)
+        ten_percent = board.total_gums * 0.1
+        if mode == 1 and remaining_gums >= ten_percent:
+            target = self.target
         return super().decide_direction(mode, target, board)
 
 

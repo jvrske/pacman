@@ -35,6 +35,7 @@ class Board:
         self.width = width
         self.height = height
         self.place_pacgums()
+        self.total_gums: int = len(self.pacgums) + len(self.superpacgum)
 
     @property
     def entry(self) -> tuple[int, int]:
