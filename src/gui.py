@@ -19,7 +19,7 @@ from constants import (
     HUD_PX, READY_FILE, DIGITS_FILE, DIGIT_WIDTHS, DIGIT_STEP,
     FIGURES, FRAME_TIME, MAX_DT, POINTS_TIME, READY_TIME, FONT_FILE, FONT_WHITE, FONT_YELLOW,
     LOGO_FILE, CHAR_PX, FONT_CHARS, MENU_ITEMS, KEY_ENTER, HELP_LINES, KEY_BACKSPACE, MAX_NAME,
-    FLASH_STEP, FLASH_TIME
+    FLASH_STEP, FLASH_TIME, GHOST_RESPAWN_TIME
 )
 
 
@@ -183,6 +183,8 @@ class Renderer:
         self.font_img = Image.load_xpm(m, mlx_ptr, FONT_FILE)
         self.font: list[bytes] = self.scale_ready(self.font_img)
         self.logo_img = Image.load_png(m, mlx_ptr, LOGO_FILE)
+        self.maze_x: int = 0   # left margin to center different maze sizes
+        self.maze_h: int = 0   # maze height in pixels
 
     def scale_ready(self, img: Image) -> list[bytes]:
         scaled: list[bytes] = []
@@ -200,6 +202,8 @@ class Renderer:
 
     def build(self, board: Board) -> None:
         start = time.monotonic()
+        self.maze_x = (self.screen.width - board.width * MAZE_CELL_PX) // 2
+        self.maze_h = board.height * MAZE_CELL_PX
         black = bytearray(4)
         black[self.screen.alpha_idx] = 255
         self.screen.pixels[:] = bytes(black) * (len(self.screen.pixels) // 4)
@@ -216,20 +220,24 @@ class Renderer:
                     for tx in range(CELL_TILES):
                         row, col = pieces[ty][tx]
                         tile = self.tiles.get_tile(row + palette, col, sheet=0)
-                        paste(self.screen, tile, (x * CELL_TILES + tx) * CELL_PX, (y * CELL_TILES + ty) * CELL_PX + HUD_PX)
+                        paste(self.screen, tile,
+                              self.maze_x + (x * CELL_TILES + tx) * CELL_PX,
+                              (y * CELL_TILES + ty) * CELL_PX + HUD_PX)
         return bytes(self.screen.pixels)
 
     def draw_pac_dots(self, board: Board) -> None:
         for tx, ty in board.pacgums:
             row, col = DOT
             tile = self.tiles.get_tile(row + self.palette, col, sheet=0)
-            paste(self.screen, tile, tx * CELL_PX, ty * CELL_PX + HUD_PX)
+            paste(self.screen, tile, self.maze_x + tx * CELL_PX,
+                  ty * CELL_PX + HUD_PX)
 
     def draw_super_pac_dots(self, board: Board) -> None:
         for tx, ty in board.superpacgum:
             row, col = POWER
             tile = self.tiles.get_tile(row + self.palette, col, sheet=0)
-            paste(self.screen, tile, tx * CELL_PX, ty * CELL_PX + HUD_PX)
+            paste(self.screen, tile, self.maze_x + tx * CELL_PX,
+                  ty * CELL_PX + HUD_PX)
 
     def draw_figures(self, entities: list[Entity], phase: Phase, death_i: int) -> None:
         offset = (CELL_PX - SPRITE_SIZE * SCALE) // 2
@@ -241,7 +249,7 @@ class Renderer:
                 r, c = e.sprite()
             tile = self.tiles.get_tile(r, c, sheet=1)
             paste_sprite(self.screen, tile,
-                         round(cx * CELL_PX) + offset,
+                         self.maze_x + round(cx * CELL_PX) + offset,
                          round(cy * CELL_PX + HUD_PX) + offset)
 
     def draw_lives(self, lives: int) -> None:
@@ -256,7 +264,7 @@ class Renderer:
     def draw_points(self, points: int, point_type: str, location: tuple[int, int]) -> None:
         numbers = [int(c) for c in str(points)]
         width = (sum(DIGIT_WIDTHS[n] + 1 for n in numbers) - 1) * SCALE
-        x = location[0] * CELL_PX + (CELL_PX - width) // 2
+        x = self.maze_x + location[0] * CELL_PX + (CELL_PX - width) // 2
         x = max(0, min(x, self.screen.width - width))
         y = (location[1] * CELL_PX + HUD_PX
              + (CELL_PX - len(self.digits)) // 2)
@@ -268,7 +276,7 @@ class Renderer:
 
     def draw_ready(self) -> None:
         x = (self.screen.width - self.ready_img.width * SCALE) // 2
-        y = (self.screen.height - HUD_PX - len(self.ready)) // 2
+        y = (self.maze_h + HUD_PX - len(self.ready)) // 2
         paste_sprite(self.screen, self.ready, x, y)
 
     def draw_text(self, text: str, y: int, color: int = FONT_WHITE,
@@ -286,18 +294,19 @@ class Renderer:
 
     def draw_hud(self, score: int, high_score: int, time_left: int,
                  level: int, paused: bool) -> None:
+        top = 1 * SCALE
         right = self.screen.width - 10
         bottom = self.screen.height - HUD_PX + (HUD_PX - CHAR_PX) // 2
 
         # top left
-        self.draw_text("1UP", 2, x=10 + 3 * CHAR_PX)
-        self.draw_text(f"{score:02d}".rjust(6), 20, x=10)
+        self.draw_text("1UP", top, x=10 + 3 * CHAR_PX)
+        self.draw_text(f"{score:02d}".rjust(6), 10 * SCALE, x=10)
         # top centre
-        self.draw_text("HIGH SCORE", 2)
-        self.draw_text(f"{high_score:02d}".rjust(6), 20)
+        self.draw_text("HIGH SCORE", top)
+        self.draw_text(f"{high_score:02d}".rjust(6), 10 * SCALE)
         # top right
-        self.draw_text("TIME", 2, x=right - 4 * CHAR_PX)
-        self.draw_text(str(time_left).rjust(4), 20, x=right - 4 * CHAR_PX)
+        self.draw_text("TIME", top, x=right - 4 * CHAR_PX)
+        self.draw_text(str(time_left).rjust(4), 10 * SCALE, x=right - 4 * CHAR_PX)
         # bottom
         self.draw_text(f"LEVEL {level}", bottom)
         if paused:
@@ -375,6 +384,7 @@ class App:
         self.time_left = float(cfg["level_max_time"])
         self.edible_left: float = 0.0   # seconds ghosts stay edible
         self.game_won = False
+        self.cheat_mode: bool = False
         self.invencible = False
         self.freeze_ghosts = False
         self.pressed: set[int] = set()
@@ -399,7 +409,7 @@ class App:
         self.respawn()
 
     def open_scores(self) -> None:
-        scores = load_highscores(Path(self.cfg["highscore_filename"]))
+        scores = load_highscores(Path("highscores/" + self.cfg["highscore_filename"]))
         self.score_lines = [
             f"{i:2}. {name[:10].upper():<10} {score:06d}"
             for i, (name, score) in enumerate(scores, start=1)
@@ -423,7 +433,7 @@ class App:
 
     def new_game(self) -> None:
         self.score = 0
-        scores = load_highscores(Path(self.cfg["highscore_filename"]))
+        scores = load_highscores(Path("highscores/" + self.cfg["highscore_filename"]))
         self.highscore = scores[0][1] if scores else 0
         self.p.lives = self.cfg["lives"]
         self.point_sprite = 0
@@ -503,9 +513,15 @@ class App:
             self.last_arrow_pressed = keycode
         elif keycode in KEY_PALETTE:
             self.palette(KEY_PALETTE[keycode])
-        elif keycode == ord("n"):
+        elif keycode == ord("p"):
+            self.cheat_mode = not self.cheat_mode
+        elif self.cheat_mode and keycode == ord("z"):
+            self.invencible = not self.invencible
+        elif self.cheat_mode and keycode == ord("x"):
             self.board.pacgums.clear()
             self.board.superpacgum.clear()
+        elif self.cheat_mode and keycode == ord("c"):
+            self.freeze_ghosts = not self.freeze_ghosts
         self.pressed.add(keycode)
 
     def menu_key(self, keycode: int) -> None:
@@ -529,7 +545,7 @@ class App:
     def gameover_key(self, keycode: int) -> None:
         if keycode == KEY_ENTER:
             if self.player_name:
-                save_highscore(Path(self.cfg["highscore_filename"]),
+                save_highscore(Path("highscores/" + self.cfg["highscore_filename"]),
                                self.player_name, self.score)
                 self.open_scores()
         elif keycode == KEY_BACKSPACE:
@@ -569,6 +585,7 @@ class App:
         figures: list[Entity] = self.ghosts if self.point_sprite > 0 else self.entities
         if self.phase is Phase.DYING:
             figures = [self.p]
+        figures = [e for e in figures if not (isinstance(e, Ghost) and e.dead_left > 0)]
         self.view.draw_figures(figures, self.phase, self.death.index)
         self.view.draw_lives(self.p.lives)
         if self.ready_left > 0:
@@ -620,7 +637,8 @@ class App:
         elif eat == 2:
             self.edible_left = self.cfg["edible_duration"] / 1000
             for ghost in self.ghosts:
-                ghost.edible = True
+                if ghost.dead_left == 0:
+                    ghost.edible = True
             self.score += self.cfg["points_per_super_pacgum"]
         if not self.freeze_ghosts:
             if self.edible_left == 0:
@@ -629,6 +647,9 @@ class App:
                     self.mode = abs(self.mode - 1)
                     self.mode_left = 7.0 if self.mode == 1 else 20.0   # scatter 7s, chase 20s
             for ghost in self.ghosts:
+                if ghost.dead_left > 0:
+                    ghost.dead_left = max(0.0, ghost.dead_left - dt)
+                    continue
                 if ghost.direction is None:     # only decide when on a tile
                     ghost.move(ghost.decide_direction(self.mode, self.p.location, b), b)
                 ghost.update(dt)
@@ -637,6 +658,8 @@ class App:
             for ghost in self.ghosts:
                 ghost.edible = False
         for ghost in self.ghosts:
+            if ghost.dead_left > 0:
+                continue
             px, py = self.p.position
             gx, gy = ghost.position
             if abs(px - gx) + abs(py - gy) < 0.5:
@@ -651,6 +674,7 @@ class App:
                     self.points_loc = self.p.location
                     self.points_left = POINTS_TIME
                     ghost.respawn()
+                    ghost.dead_left = GHOST_RESPAWN_TIME
 
     def run(self) -> int:
         self.palette(BLUE)

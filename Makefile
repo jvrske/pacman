@@ -23,7 +23,7 @@ ensure_venv:
 	fi
 
 run: #install
-	uv run python -m src
+	uv run src config.json
 
 debug:
 	uv run python -m pdb -m src

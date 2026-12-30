@@ -1,0 +1,139 @@
+{
+    "full_speed": 9.5,
+    "fruit_triggers": [30, 70],
+    "fruit_seconds": 10,
+    "ghost_combo": [1, 2, 4, 8],
+    "elroy_boost": 5,
+    "levels": [
+        {
+            "level": 1,
+            "fruit": "cherries",
+            "fruit_points": 100,
+            "pacman_speed": 80,
+            "ghost_speed": 75,
+            "edible_change": 0,
+            "elroy_percent": 8,
+            "mode_seconds": [7, 20, 7, 20, 5, 20, 5]
+        },
+        {
+            "level": 2,
+            "fruit": "strawberry",
+            "fruit_points": 300,
+            "pacman_speed": 90,
+            "ghost_speed": 85,
+            "edible_change": -1,
+            "elroy_percent": 12,
+            "mode_seconds": [7, 20, 7, 20, 5]
+        },
+        {
+            "level": 3,
+            "fruit": "peach",
+            "fruit_points": 500,
+            "pacman_speed": 90,
+            "ghost_speed": 85,
+            "edible_change": -2,
+            "elroy_percent": 16,
+            "mode_seconds": [7, 20, 7, 20, 5]
+        },
+        {
+            "level": 4,
+            "fruit": "peach",
+            "fruit_points": 500,
+            "pacman_speed": 90,
+            "ghost_speed": 85,
+            "edible_change": -3,
+            "elroy_percent": 16,
+            "mode_seconds": [7, 20, 7, 20, 5]
+        },
+        {
+            "level": 5,
+            "fruit": "apple",
+            "fruit_points": 700,
+            "pacman_speed": 100,
+            "ghost_speed": 95,
+            "edible_change": -4,
+            "elroy_percent": 16,
+            "mode_seconds": [5, 20, 5, 20, 5]
+        },
+        {
+            "level": 6,
+            "fruit": "apple",
+            "fruit_points": 700,
+            "pacman_speed": 100,
+            "ghost_speed": 95,
+            "edible_change": -1,
+            "elroy_percent": 20,
+            "mode_seconds": [5, 20, 5, 20, 5]
+        },
+        {
+            "level": 7,
+            "fruit": "grapes",
+            "fruit_points": 1000,
+            "pacman_speed": 100,
+            "ghost_speed": 95,
+            "edible_change": -4,
+            "elroy_percent": 20,
+            "mode_seconds": [5, 20, 5, 20, 5]
+        },
+        {
+            "level": 8,
+            "fruit": "grapes",
+            "fruit_points": 1000,
+            "pacman_speed": 100,
+            "ghost_speed": 95,
+            "edible_change": -4,
+            "elroy_percent": 20,
+            "mode_seconds": [5, 20, 5, 20, 5]
+        },
+        {
+            "level": 9,
+            "fruit": "galaxian",
+            "fruit_points": 2000,
+            "pacman_speed": 100,
+            "ghost_speed": 95,
+            "edible_change": -5,
+            "elroy_percent": 25,
+            "mode_seconds": [5, 20, 5, 20, 5]
+        },
+        {
+            "level": 10,
+            "fruit": "galaxian",
+            "fruit_points": 2000,
+            "pacman_speed": 100,
+            "ghost_speed": 95,
+            "edible_change": -1,
+            "elroy_percent": 25,
+            "mode_seconds": [5, 20, 5, 20, 5]
+        },
+        {
+            "level": 11,
+            "fruit": "bell",
+            "fruit_points": 3000,
+            "pacman_speed": 100,
+            "ghost_speed": 95,
+            "edible_change": -4,
+            "elroy_percent": 25,
+            "mode_seconds": [5, 20, 5, 20, 5]
+        },
+        {
+            "level": 12,
+            "fruit": "bell",
+            "fruit_points": 3000,
+            "pacman_speed": 100,
+            "ghost_speed": 95,
+            "edible_change": -5,
+            "elroy_percent": 33,
+            "mode_seconds": [5, 20, 5, 20, 5]
+        },
+        {
+            "level": 13,
+            "fruit": "key",
+            "fruit_points": 5000,
+            "pacman_speed": 100,
+            "ghost_speed": 95,
+            "edible_change": -5,
+            "elroy_percent": 33,
+            "mode_seconds": [5, 20, 5, 20, 5]
+        }
+    ]
+}

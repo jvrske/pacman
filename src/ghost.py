@@ -21,6 +21,7 @@ class Ghost(Entity):
         self.home = location
         self.target: tuple[int, int] = location
         self.mode = Mode.SCATTER
+        self.dead_left: float = 0.0
 
     def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
         candidates = {}
@@ -80,6 +81,7 @@ class Ghost(Entity):
     def respawn(self) -> None:
         super().respawn()
         self.edible = False
+        self.dead_left = 0.0
 
 
 class Blinky(Ghost):

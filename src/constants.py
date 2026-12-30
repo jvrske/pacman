@@ -8,6 +8,7 @@
  6. SPRITE SHEETS  where to cut the images
  7. FIGURES        sprites of Pac-Man and the ghosts
  8. CONFIG RULES   defaults and minimums for config.json
+ 9. MENU           Main menu optios
 """
 from pathlib import Path
 
@@ -17,7 +18,8 @@ from pathlib import Path
 
 READY_TIME: float = 2.0         # "READY!" on screen
 POINTS_TIME: float = 1.0        # points shown after eating a ghost
-DEATH_DURATION = 1.4            # whole death animation
+DEATH_DURATION: float = 1.4            # whole death animation
+GHOST_RESPAWN_TIME: float = 5.0
 
 FLASH_TIME: float = 2.0
 FLASH_STEP: float = 0.2
@@ -41,7 +43,7 @@ SPRITE_SIZE: int = 16
 CELL_PX: int = MAZE_TILE_SIZE * SCALE       # 1 tile (not 1 cell!)
 CELL_TILES: int = 3                         # tiles per cell side (a count)
 MAZE_CELL_PX: int = CELL_TILES * CELL_PX    # 1 maze cell
-HUD_PX: int = 40                            # height of one HUD strip
+HUD_PX: int = 20 * SCALE                    # height of one HUD strip
 
 
 # 3. KEYS
@@ -214,7 +216,7 @@ LEVEL_SCHEMA = {
     "width": {"default": 14, "type": int, "min": 10},
     "height": {"default": 15, "type": int, "min": 10}
 }
-DEFAULT_LEVEL_COUNT = 3         # used if "levels" is missing
+DEFAULT_LEVEL_COUNT = 10         # used if "levels" is missing
 
 
 # 9. MENU

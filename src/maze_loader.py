@@ -27,7 +27,7 @@ class Board:
         """
 
         self.maze_gen = MazeGenerator(size=(width, height), perfect=perfect,
-                                      entry_cell=(width // 2 + 4, height // 2),
+                                      entry_cell=((width - 1) // 2, (height - 1) // 2),
                                       seed=seed)
         self.maze_path: list[list[int]] = self.create_path(self.maze_gen.maze)
         self.pacgums: set[tuple[int, int]] = set()
@@ -128,7 +128,7 @@ class Board:
             for x, cell in enumerate(row):
                 if cell == ALL_WALLS:
                     continue
-                elif (x, y) == self.entry:
+                elif (x, y) == self.maze_gen.maze_entry:
                     continue
                 cx, cy = x * CELL_TILES + 1, y * CELL_TILES + 1
                 coord = (cx, cy)
