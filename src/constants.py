@@ -31,7 +31,7 @@ ANIMATION_FPS = 10              # sprite changes per second
 # ============================================================
 # 1 maze cell = 3 x 3 tiles
 
-SCALE: int = 2                  # zoom: 1 image pixel = 2 x 2 on screen
+SCALE: int = 3                  # zoom: 1 image pixel = 2 x 2 on screen
 
 # In the image files, in pixels
 MAZE_TILE_SIZE: int = 8
