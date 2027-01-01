@@ -1,0 +1,15 @@
+/* XPM */
+static char *fruit_digits[] = {
+/* columns rows colors chars-per-pixel */
+"60 7 2 1 ",
+". c #000000",
+"C c #FFB8FF",
+/* pixels: digits 0-9, one every 6 columns */
+".CC....C.....CCC..CCCCC....C..CCCCC..CCC..CCCCC..CCC...CC...",
+"C..C..CC....C...C....C....CC..C.....C.....C...C.C...C.C..C..",
+"C..C...C....C...C...C....C.C..CCCC..C........C..C...C.C..C..",
+"C..C...C.......C.....C..C..C......C.CCCC.....C...CCC..CCCC..",
+"C..C...C......C.......C.CCCCC.....C.C..C....C...C...C....C..",
+"C..C...C.....C....C...C....C..C...C.C..C....C...C...C....C..",
+".CC...CCC...CCCCC..CCC.....C...CCC...CC.....C....CCC..CCC..."
+};

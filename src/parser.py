@@ -26,7 +26,7 @@ def receive_json(path: str) -> dict | None:
             clean_lines = "".join(lines)
             data = json.loads(clean_lines)
             if not isinstance(data, dict):
-                print("the config file must contain a JSON object,"
+                print("the config file must be a JSON file,"
                       " using default configuration")
                 return {}
             return data

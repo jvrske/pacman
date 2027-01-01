@@ -1,6 +1,9 @@
 import sys
+
 from parser import parser
+from level_rules import load_level_rules
 from gui import App
+from constants import LEVELS_FILE
 
 
 if __name__ == '__main__':
@@ -17,4 +20,9 @@ if __name__ == '__main__':
         print("couldnt find a config file")
         sys.exit(1)
 
-    sys.exit(App(cfg).run())
+    rules = load_level_rules(LEVELS_FILE)
+    if rules is None:
+        print("Error loading internal level rules file")
+        sys.exit(1)
+
+    sys.exit(App(cfg, rules).run())

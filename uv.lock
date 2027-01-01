@@ -22,7 +22,7 @@ dependencies = [
 requires-dist = [
     { name = "flake8", specifier = ">=7.5.0" },
     { name = "mazegenerator", path = "mazegenerator-2.1.0-py3-none-any.whl" },
-    { name = "mlx", path = "mlx-2.5-py3-none-any.whl" },
+    { name = "mlx", path = "mlx_CLXV/mlx-2.5-py3-none-any.whl" },
     { name = "mypy", specifier = ">=2.5.0" },
     { name = "pydantic", specifier = ">=2.14.4" },
 ]
@@ -207,9 +207,9 @@ wheels = [
 [[package]]
 name = "mlx"
 version = "2.5"
-source = { path = "mlx-2.5-py3-none-any.whl" }
+source = { path = "mlx_CLXV/mlx-2.5-py3-none-any.whl" }
 wheels = [
-    { filename = "mlx-2.5-py3-none-any.whl", hash = "sha256:977aeb2d9173045f31543af196f1bbf2dc59608102ecb6eba1fdc852656d00e1" },
+    { filename = "mlx-2.5-py3-none-any.whl", hash = "sha256:9ae970ba12349b6b07a7bd0ba0f2fdc80cb1002d556cc758a22663adf3960948" },
 ]
 
 [[package]]

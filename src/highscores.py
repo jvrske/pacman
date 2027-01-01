@@ -21,6 +21,7 @@ def save_highscore(path: Path, name: str, score: int) -> None:
     scores.sort(key=lambda s: s[1], reverse=True)
     data = [{"name": n, "score": s} for n, s in scores[:10]]
     try:
+        path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "w", encoding="utf-8") as file:
             json.dump(data, file, indent=4)
     except OSError as e:

@@ -26,9 +26,12 @@ class Board:
             perfect: Whether to generate a perfect maze
         """
 
-        self.maze_gen = MazeGenerator(size=(width, height), perfect=perfect,
-                                      entry_cell=((width - 1) // 2, (height - 1) // 2),
-                                      seed=seed)
+        self.maze_gen = MazeGenerator(
+            size=(width, height),
+            perfect=perfect,
+            entry_cell=((width - 1) // 2, (height - 1) // 2),
+            seed=seed
+        )
         self.maze_path: list[list[int]] = self.create_path(self.maze_gen.maze)
         self.pacgums: set[tuple[int, int]] = set()
         self.superpacgum: set[tuple[int, int]] = set()

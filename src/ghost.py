@@ -1,9 +1,9 @@
 from enum import Enum
+from math import hypot
 
 from entity import Entity
 from maze_loader import Board
-from constants import DELTAS, FIGURES, OPPOSITE
-# from constants import CORNER_TARGETS
+from constants import DELTAS, FIGURES, OPPOSITE, EYES_SPEED, GHOST_RESPAWN_TIME
 
 
 class Mode(Enum):
@@ -21,9 +21,12 @@ class Ghost(Entity):
         self.home = location
         self.target: tuple[int, int] = location
         self.mode = Mode.SCATTER
+        self.dead: bool = False
         self.dead_left: float = 0.0
+        self.eyes_pos: tuple[float, float] = location
 
-    def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
+    def decide_direction(self, mode: int, target: tuple[int, int],
+                         board: Board) -> str:
         candidates = {}
 
         if not self.last_direction == "S" and self.can_move("N", board):
@@ -48,7 +51,8 @@ class Ghost(Entity):
             candidates["W"] = dist
 
         if not candidates and self.last_direction is not None:   # dead end
-            return OPPOSITE[self.last_direction]
+            dead_end: str = OPPOSITE[self.last_direction]
+            return dead_end
         if not self.edible:
             return min(candidates, key=candidates.__getitem__)
         else:
@@ -56,7 +60,8 @@ class Ghost(Entity):
 
     def calc_dist(self, ghost_loc: tuple[int, int],
                   player_loc: tuple[int, int]) -> int:
-        return abs(ghost_loc[0] - player_loc[0]) + abs(ghost_loc[1] - player_loc[1])
+        return (abs(ghost_loc[0] - player_loc[0])
+                + abs(ghost_loc[1] - player_loc[1]))
 
     def change_mode(self, mode: int) -> None:
         if mode == 0:
@@ -67,6 +72,10 @@ class Ghost(Entity):
             self.mode = Mode.SCARE
 
     def _sprites(self) -> list[tuple[int, int]]:
+        sprites: list[tuple[int, int]] = []
+        if self.dead:
+            sprites = FIGURES["eyes"][self.sprite_dir]
+            return sprites
         if self.edible:
             sprites = FIGURES[self.type]["scared"]
             if self.flashing:
@@ -82,6 +91,37 @@ class Ghost(Entity):
         super().respawn()
         self.edible = False
         self.dead_left = 0.0
+        self.dead = False
+
+    def die(self) -> None:
+        self.eyes_pos = self.position
+        self.edible = False
+        self.dead = True
+        self.dead_left = GHOST_RESPAWN_TIME
+
+    def ghost_of_the_ghost(self, dt: float) -> None:
+        self.dead_left = max(0.0, self.dead_left - dt)
+        x, y = self.eyes_pos
+        dx, dy = self.home[0] - x, self.home[1] - y
+        dist = hypot(dx, dy)
+        step = EYES_SPEED * dt
+        if dist <= step:
+            # arrived
+            self.eyes_pos = self.home
+            if self.dead_left == 0:
+                self.respawn()
+            return
+        self.eyes_pos = (x + dx / dist * step, y + dy / dist * step)
+        if abs(dx) > abs(dy):
+            self.sprite_dir = "right" if dx > 0 else "left"
+        else:
+            self.sprite_dir = "down" if dy > 0 else "up"
+
+    @property
+    def position(self) -> tuple[float, float]:
+        if self.dead:
+            return self.eyes_pos
+        return super().position
 
 
 class Blinky(Ghost):
@@ -89,10 +129,9 @@ class Blinky(Ghost):
         self.elroy = False
         super().__init__("blinky", location)
 
-    def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
-        remaining_gums = len(board.pacgums) + len(board.superpacgum)
-        ten_percent = board.total_gums * 0.1
-        if mode == 1 and remaining_gums >= ten_percent:
+    def decide_direction(self, mode: int, target: tuple[int, int],
+                         board: Board) -> str:
+        if mode == 1 and not self.elroy:
             target = self.target
         return super().decide_direction(mode, target, board)
 
@@ -102,7 +141,8 @@ class Pinky(Ghost):
         super().__init__("pinky", location)
         # self.target: tuple[int, int] = CORNER_TARGETS["pinky"]
 
-    def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
+    def decide_direction(self, mode: int, target: tuple[int, int],
+                         board: Board) -> str:
         if mode == 1:
             target = self.target
         return super().decide_direction(mode, target, board)
@@ -113,7 +153,8 @@ class Inky(Ghost):
         super().__init__("inky", location)
         # self.target: tuple[int, int] = CORNER_TARGETS["inky"]
 
-    def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
+    def decide_direction(self, mode: int, target: tuple[int, int],
+                         board: Board) -> str:
         if mode == 1:
             target = self.target
         return super().decide_direction(mode, target, board)
@@ -124,7 +165,8 @@ class Clyde(Ghost):
         super().__init__("clyde", location)
         # self.target: tuple[int, int] = CORNER_TARGETS["clyde"]
 
-    def decide_direction(self, mode: int, target: tuple[int, int], board: Board) -> str:
+    def decide_direction(self, mode: int, target: tuple[int, int],
+                         board: Board) -> str:
         if mode == 1:
             target = self.target
         return super().decide_direction(mode, target, board)

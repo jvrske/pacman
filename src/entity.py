@@ -43,11 +43,12 @@ class Entity:
 
     def _sprites(self) -> list[tuple[int, int]]:
         """The list of sprites to loop through."""
-        return FIGURES[self.type][self.sprite_dir]
+        sprites: list[tuple[int, int]] = FIGURES[self.type][self.sprite_dir]
+        return sprites
 
     def sprite(self) -> tuple[int, int]:
         """sprite to draw right now"""
-        sprites = self._sprites()
+        sprites: list[tuple[int, int]] = self._sprites()
         i = int(self.anim_time * ANIMATION_FPS) % len(sprites)
         return sprites[i]
 

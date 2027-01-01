@@ -20,7 +20,9 @@ READY_TIME: float = 2.0         # "READY!" on screen
 POINTS_TIME: float = 1.0        # points shown after eating a ghost
 DEATH_DURATION: float = 1.4            # whole death animation
 GHOST_RESPAWN_TIME: float = 5.0
+EYES_SPEED: float = 15.0        # tiles per second
 
+MIN_EDIBLE_TIME: float = 1.0
 FLASH_TIME: float = 2.0
 FLASH_STEP: float = 0.2
 
@@ -33,7 +35,7 @@ ANIMATION_FPS = 10              # sprite changes per second
 # ============================================================
 # 1 maze cell = 3 x 3 tiles
 
-SCALE: int = 3                  # zoom: 1 image pixel = 2 x 2 on screen
+SCALE: int = 2                  # zoom: 1 image pixel = 2 x 2 on screen
 
 # In the image files, in pixels
 MAZE_TILE_SIZE: int = 8
@@ -97,7 +99,7 @@ DELTAS = {
 }
 
 # Letter -> the way back
-OPPOSITE = {"N": "S", "S": "N", "E": "W", "W": "E"}
+OPPOSITE: dict[str, str] = {"N": "S", "S": "N", "E": "W", "W": "E"}
 
 # Letter -> sprite name in FIGURES
 SPRITE = {
@@ -116,9 +118,11 @@ ASSETS: Path = Path(__file__).parent.parent / "assets"
 MAZE_SHEET_FILE: Path = ASSETS / "pacman_main_maze_parts.png"
 SPRITE_SHEET_FILE: Path = ASSETS / "pacman_main_sprites.png"
 READY_FILE: Path = ASSETS / "ready.xpm"
-DIGITS_FILE: Path = ASSETS / "score_digits.xpm"
+GHOST_DIGITS_FILE: Path = ASSETS / "ghost_digits.xpm"
+FRUIT_DIGITS_FILE: Path = ASSETS / "fruit_digits.xpm"
 FONT_FILE: Path = ASSETS / "font.xpm"
 LOGO_FILE: Path = ASSETS / "pacman_logo_small.png"
+LEVELS_FILE: Path = Path("src/levels.json")
 
 
 # 6. SPRITE SHEETS (in image pixels)
@@ -186,6 +190,22 @@ FIGURES: dict[str, dict[str, list[tuple[int, int]]]] = {
         "down": [(7, 6), (7, 7)],
         "scared": [(4, 8), (4, 9), (4, 10), (4, 11)]
     },
+    "eyes": {
+        "right": [(5, 8)],
+        "left": [(5, 9)],
+        "up": [(5, 10)],
+        "down": [(5, 11)]
+    },
+    "fruits": {
+        "cherries": [(3, 3)],
+        "strawberry": [(3, 4)],
+        "peach": [(3, 5)],
+        "apple": [(3, 6)],
+        "grapes": [(3, 7)],
+        "galaxian": [(3, 8)],
+        "bell": [(3, 9)],
+        "key": [(3, 10)]
+    },
     "points": {
         "ghost": [(8, 0), (8, 1), (8, 2), (8, 3)],
         "fruit": [(9, 0), (9, 1), (9, 2), (9, 3)]
@@ -213,8 +233,8 @@ SCHEMA = {
 
 # Each level in "levels", in cells
 LEVEL_SCHEMA = {
-    "width": {"default": 14, "type": int, "min": 10},
-    "height": {"default": 15, "type": int, "min": 10}
+    "width": {"default": 14, "type": int, "min": 3},
+    "height": {"default": 15, "type": int, "min": 3}
 }
 DEFAULT_LEVEL_COUNT = 10         # used if "levels" is missing
 
@@ -227,6 +247,7 @@ FONT_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-./"'
 FONT_WHITE, FONT_YELLOW = 0, 1
 CHAR_PX: int = 8 * SCALE
 MAX_NAME: int = 10
+MAX_HUD_FRUITS: int = 7
 
 MENU_ITEMS = ["START GAME", "VIEW HIGHSCORES", "INSTRUCTIONS", "EXIT"]
 

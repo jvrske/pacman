@@ -1,5 +1,5 @@
 /* XPM */
-static char *score_digits[] = {
+static char *ghost_digits[] = {
 /* columns rows colors chars-per-pixel */
 "60 7 2 1 ",
 ". c #000000",
